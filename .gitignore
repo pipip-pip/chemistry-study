@@ -1,0 +1,6 @@
+.DS_Store
+# Never upload secrets
+key.txt
+.env
+# Your textbook PDF stays on your computer (it's copyrighted)
+books/
