@@ -27,6 +27,7 @@ It's a **static website**, like Fashion Study and the language app: plain HTML, 
 | `styles.css` | The look: a clean lab notebook, with lessons as periodic-table tiles |
 | `lessons.js` | All lesson text and their review cards |
 | `elements.js` | The element cards |
+| `visuals.js` | The pictures you can play with in each lesson, and the atom drawings |
 | `books.js` | Which file of each book holds each printed page (numbers only, no book text) |
 | `app.js` | All the app logic, in sections marked `/* ---------- Name ---------- */` |
 | `start.command` | Double-click to open the app on your Mac |
@@ -64,7 +65,7 @@ The two books in `books/` are copies of your EPUBs from Apple Books (in iCloud D
 ## Put it online (GitHub Pages)
 
 1. On github.com, create a new repository called `chemistry-study`.
-2. Click **Add file → Upload files** and drag in `index.html`, `styles.css`, `lessons.js`, `elements.js`, `books.js` and `app.js`. Don't upload the `books` folder. Click **Commit changes**.
+2. Click **Add file → Upload files** and drag in `index.html`, `styles.css`, `lessons.js`, `elements.js`, `books.js`, `visuals.js` and `app.js`. Don't upload the `books` folder. Click **Commit changes**.
 3. Go to **Settings → Pages**. Under *Branch*, choose `main` and `/ (root)`, then **Save**.
 4. After a minute your app is at `https://YOUR-NAME.github.io/chemistry-study/`.
 

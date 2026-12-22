@@ -314,3 +314,165 @@ ul.reading li::before { content: ""; position: absolute; left: 4px; top: 0.6em; 
 .el-body h1 { margin-bottom: 2px; }
 .el-body .kicker { margin-top: 0; }
 @media (max-width: 480px) { .el-card { flex-direction: column; gap: 12px; } .el-big { width: 76px; height: 76px; } .el-big .pt-sym { font-size: 2rem; } }
+
+/* ---------- Pictures you can play with (visuals.js) ---------- */
+:root {
+  --proton: #D9434F; --neutron: #9AA7AB; --electron: #0D7A72;
+  --oil: #E8B341; --water: rgba(70, 160, 215, 0.22); --water-solid: #BFE0F2;
+  /* Universal-indicator colours for pH 0 to 14 */
+  --ph-0: #B5172B; --ph-1: #D62E2E; --ph-2: #E8512A; --ph-3: #F07A26; --ph-4: #F5A623; --ph-5: #F2C624; --ph-6: #C9CF2C;
+  --ph-7: #6DBA3C; --ph-8: #2FA25A; --ph-9: #1F8F86; --ph-10: #2178B5; --ph-11: #2D58B0; --ph-12: #4B3FA3; --ph-13: #5E2F95; --ph-14: #6A2585;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --electron: #5CCDBE; --neutron: #6F7E83; --water: rgba(90, 175, 230, 0.2); --water-solid: #24506A; }
+}
+.viz-box { padding: 20px; }
+.viz { display: block; width: 100%; height: auto; overflow: visible; }
+.viz-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+@media (max-width: 640px) { .viz-split { grid-template-columns: 1fr; } }
+.viz-stage { max-width: 340px; margin: 0 auto; width: 100%; }
+.viz-stage.wide { max-width: 420px; }
+.viz-big { font-size: 1.45rem; font-weight: 700; letter-spacing: -0.01em; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.viz-try { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 16px 0 0; font-size: 0.95rem; }
+.viz-notes { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; font-size: 0.95rem; }
+.viz-notes li { padding-left: 14px; border-left: 3px solid var(--accent); }
+.center { text-align: center; }
+.viz-box h3 { margin-top: 28px; }
+
+/* Atoms */
+.v-p { fill: var(--proton); } .v-n { fill: var(--neutron); } .v-e { fill: var(--electron); }
+.v-shell { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 4; }
+.v-nuc { fill: var(--proton); opacity: 0.85; }
+.v-nuc-t { fill: #fff; font: 700 11px var(--mono); text-anchor: middle; }
+.spin { transform-box: view-box; transform-origin: 50% 50%; animation: spin 20s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; vertical-align: -2px; flex: none; }
+.dot.v-p { background: var(--proton); } .dot.v-n { background: var(--neutron); } .dot.v-e { background: var(--electron); }
+.stepper { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+.stepper-name { flex: 1; font-weight: 600; }
+.stepper button { width: 44px; height: 44px; padding: 0; border-radius: 50%; font-size: 1.3rem; line-height: 1; }
+.stepper output { min-width: 2ch; text-align: center; font: 700 1.2rem var(--mono); }
+
+/* Molecules: atom colours (roughly the colours chemists use for models) */
+.atom circle { stroke: rgba(0, 0, 0, 0.25); stroke-width: 1.5; }
+.atom text { font: 700 13px var(--sans); text-anchor: middle; fill: #fff; pointer-events: none; }
+.a-h circle { fill: #F4F6F7; } .a-h text { fill: #17262C; }
+.a-c circle { fill: #3B4A50; } .a-o circle { fill: #D9434F; } .a-na circle { fill: #8E6CD0; } .a-cl circle { fill: #3FAE5A; }
+.v-bond { stroke: var(--muted); stroke-width: 5; stroke-linecap: round; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.chip { min-height: 44px; border-radius: 999px; font-size: 0.92rem; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.counts { display: grid; gap: 8px; margin: 8px 0 12px; }
+.count-row { display: flex; align-items: center; gap: 12px; }
+.count-balls { display: flex; flex-wrap: wrap; gap: 3px; min-width: 120px; }
+.ball { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.25); }
+.ball.a-h { background: #F4F6F7; } .ball.a-c { background: #3B4A50; } .ball.a-o { background: #D9434F; }
+.verdict { padding: 10px 14px; border-radius: 10px; background: var(--wash); margin: 0; }
+
+/* Jars of liquid */
+.jars { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.jars figure, figure.center { margin: 0; text-align: center; }
+.jars .viz, figure .jar { max-width: 200px; margin: 0 auto 6px; }
+.v-glass { fill: none; stroke: var(--muted); stroke-width: 3; stroke-linecap: round; }
+.v-water { fill: var(--water); } .v-water.solid { fill: var(--water-solid); }
+.v-oil, .v-oil-layer { fill: var(--oil); }
+.v-oil-layer { transition: opacity 0.6s; }
+.v-solute { fill: var(--violet); }
+.v-coat { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 2 2.5; opacity: 0; transition: opacity 0.4s; }
+.drop.coated .v-coat { opacity: 1; }
+.mv { transition: opacity 0.5s; }
+.live .mv { transition: transform 1.1s cubic-bezier(.3, .7, .3, 1), opacity 0.5s; }
+.mv.hidden { opacity: 0; }
+.jar.shaking { animation: shake 0.6s ease-in-out; transform-origin: 50% 90%; }
+@keyframes shake { 20% { transform: rotate(-9deg); } 40% { transform: rotate(8deg); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+.toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 600 1rem var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); cursor: pointer; }
+.toggle input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* Concentration grid: 100 squares, one per gram */
+.slider-label { display: block; margin: 6px 0; font: 1rem var(--sans); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.range { width: 100%; height: 44px; accent-color: var(--violet); }
+.grid100 { display: grid; grid-template-columns: repeat(20, 1fr); gap: 3px; max-width: 420px; margin: 8px 0 10px; }
+.grid100 span { aspect-ratio: 1; border-radius: 3px; background: var(--water-solid); transition: background 0.2s; }
+.grid100 span.on { background: var(--violet); }
+
+/* Polarity */
+.v-cloud-neg { fill: var(--proton); opacity: 0.12; }
+.v-charge { font: 700 14px var(--mono); text-anchor: middle; }
+.v-charge.neg, strong.neg { fill: var(--proton); color: var(--proton); }
+.v-charge.pos, strong.pos { fill: #2178B5; color: #2178B5; }
+@media (prefers-color-scheme: dark) { .v-charge.pos, strong.pos { fill: #7DB8F0; color: #7DB8F0; } }
+
+/* Surfactants */
+.v-head { fill: var(--accent); }
+.v-tail { fill: none; stroke: var(--oil); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.v-label { font: 600 12px var(--sans); fill: var(--ink); }
+.v-label.small { font-weight: 400; fill: var(--muted); }
+
+/* Sorting games */
+.sort { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.sort li { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.sort-name { font-weight: 600; }
+.sort-btns { display: flex; gap: 6px; }
+.sort-btns button { min-height: 44px; }
+.sort-why { grid-column: 1 / -1; font-size: 0.92rem; }
+.sort li.right { border-color: var(--made); background: color-mix(in srgb, var(--made) 10%, var(--card)); }
+.sort li.wrong { border-color: var(--danger); background: color-mix(in srgb, var(--danger) 8%, var(--card)); }
+.sort li.answered button { opacity: 0.45; }
+.sort li.answered button.correct { opacity: 1; background: var(--made); border-color: var(--made); color: #fff; }
+.score { font-weight: 700; margin-top: 10px; }
+@media (max-width: 480px) { .sort li { grid-template-columns: 1fr; } }
+
+/* pH */
+.ph { position: relative; padding: 4px 0; }
+.ph-bar { height: 44px; border-radius: 22px; background: linear-gradient(90deg, var(--ph-0), var(--ph-2), var(--ph-4), var(--ph-6), var(--ph-7), var(--ph-8), var(--ph-10), var(--ph-12), var(--ph-14)); display: flex; align-items: center; padding: 0 4px; }
+.ph-range { -webkit-appearance: none; appearance: none; background: transparent; margin: 0; }
+.ph-range::-webkit-slider-thumb { -webkit-appearance: none; width: 36px; height: 36px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); box-shadow: var(--shadow); cursor: grab; }
+.ph-range::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); cursor: grab; }
+.ph-marks { background: none; position: relative; height: 22px; margin: 0 18px; font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+.ph-marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.ph-marks.top span::after, .ph-marks.bottom span::before { content: ""; display: block; width: 2px; height: 5px; margin: 0 auto; background: var(--muted); }
+.ph-marks.bottom span::after { content: none; }
+.ph-nums { display: flex; justify-content: space-between; margin: 0 14px; font: 600 0.72rem var(--mono); color: var(--muted); }
+.ph-read { display: flex; gap: 18px; align-items: center; margin-top: 16px; }
+.ph-swatch { flex: none; width: 84px; height: 84px; border-radius: 18px; display: grid; place-items: center; color: #fff; font: 700 2rem var(--mono); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35); transition: background 0.25s; }
+.ph-read p { margin: 0 0 4px; }
+
+/* Reactions */
+.v-before, .v-after { transition: opacity 0.6s; }
+.v-after { opacity: 0; }
+.reacted .v-before { opacity: 0; }
+.reacted .v-after { opacity: 1; transition-delay: 0.7s; }
+.v-arrow { font: 700 34px var(--sans); fill: var(--muted); text-anchor: middle; }
+
+/* Lesson page: short cards instead of long paragraphs */
+.idea-steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.idea-steps li { counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 44px 18px 16px; box-shadow: var(--shadow); }
+.idea-steps li::before { content: counter(step); position: absolute; top: 12px; left: 16px; width: 26px; height: 26px; border-radius: 8px; background: var(--accent); color: var(--paper); font: 700 0.9rem/26px var(--mono); text-align: center; }
+.remember { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.remember li { display: flex; gap: 12px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 16px; }
+.remember li::before { content: "✓"; flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; display: grid; place-items: center; }
+.quick { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.qc { display: flex; flex-direction: column; gap: 8px; text-align: left; min-height: 130px; padding: 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); white-space: normal; font-family: var(--sans); }
+.qc-q { font-weight: 600; }
+.qc-a { display: none; color: var(--accent); font-weight: 600; }
+.qc-hint { margin-top: auto; font: 0.72rem var(--mono); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.qc.open { background: var(--accent-soft); border-color: var(--accent); }
+.qc.open .qc-a { display: block; }
+.qc.open .qc-hint { visibility: hidden; }
+.term-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.term { border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
+.term summary { list-style: none; cursor: pointer; padding: 10px 16px; min-height: 44px; font-weight: 600; color: var(--accent); }
+.term summary::-webkit-details-marker { display: none; }
+.term summary::after { content: " +"; color: var(--muted); }
+.term[open] { flex-basis: 100%; border-radius: var(--radius); }
+.term[open] summary::after { content: " −"; }
+.term p { margin: 0; padding: 0 16px 12px; color: var(--muted); }
+
+/* Element card atom */
+.el-atom { display: grid; grid-template-columns: minmax(0, 260px) 1fr; gap: 20px; align-items: center; }
+@media (max-width: 560px) { .el-atom { grid-template-columns: 1fr; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .spin, .jar.shaking { animation: none; }
+  .live .mv, .v-before, .v-after { transition-duration: 0.01s; }
+}

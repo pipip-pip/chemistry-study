@@ -222,17 +222,29 @@
       <h1>${esc(l.title)}</h1>
       <label class="studied-toggle"><input type="checkbox" id="studied"${user.studied ? ' checked' : ''}> I've studied this</label>
 
-      <h2>In plain words</h2>
-      <div class="reading">${paras(l.plain)}</div>
+      ${VISUALS[l.id] ? `<h2>See it</h2><div class="box viz-box" id="viz"></div>` : ''}
 
-      <h2>Beauty example</h2>
+      <h2>The idea</h2>
+      <ol class="idea-steps">${l.plain.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
+
+      <h2>In your beauty bag</h2>
       <div class="box beauty">${paras(l.beauty)}</div>
 
-      <h2>Key points</h2>
-      <ul class="reading">${l.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+      <h2>Remember</h2>
+      <ul class="remember">${l.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+
+      <h2>Quick check</h2>
+      <p class="small muted">Think of your answer, then tap the card.</p>
+      <div class="quick">${l.cards.map((c) => `
+        <button type="button" class="qc" aria-expanded="false">
+          <span class="qc-q">${esc(c.q)}</span>
+          <span class="qc-a">${esc(c.a)}</span>
+          <span class="qc-hint">Tap to see the answer</span>
+        </button>`).join('')}
+      </div>
 
       <h2>Words to know</h2>
-      <dl class="terms">${l.terms.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
+      <div class="term-chips">${l.terms.map(([t, d]) => `<details class="term"><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('')}</div>
 
       <h2>Read in Chemistry For Dummies</h2>
       <ul class="readings">${(l.read || []).map((r, k) => `
@@ -244,7 +256,7 @@
       <div id="no-book"></div>
 
       <h2>Practise</h2>
-      <p>This lesson's ${l.cards.length} review cards are in your <a href="#/cards">Cards</a> deck.</p>
+      <p>These ${l.cards.length} questions are also in your <a href="#/cards">Cards</a> deck, so they come back to you over the next weeks.</p>
       <p><a class="btn" href="#/chat/new?lesson=${l.id}">Ask the tutor about this lesson</a></p>
 
       <nav class="pager">
@@ -252,6 +264,12 @@
         ${next ? `<a href="#/lesson/${next.id}">${esc(next.title)} →</a>` : ''}
       </nav>`;
 
+    if (VISUALS[l.id]) VISUALS[l.id]($('#viz'));
+    // Quick-check cards: tap to flip between the question and the answer.
+    app.querySelectorAll('.qc').forEach((b) => { b.onclick = () => {
+      const open = b.classList.toggle('open');
+      b.setAttribute('aria-expanded', String(open));
+    }; });
     $('#studied').onchange = async (e) => {
       user.studied = e.target.checked;
       await db.put('lessonUser', user);
@@ -308,6 +326,16 @@
           <p>${esc(e.about)}</p>
         </div>
       </div>
+      ${elementAtom(e) ? `
+      <h2>Its atom</h2>
+      <div class="box el-atom">
+        <div class="viz-stage">${elementAtom(e)}</div>
+        <div class="viz-side">
+          <p><span class="dot v-p"></span> <strong>${e.n}</strong> protons and <span class="dot v-n"></span> <strong>${elementNeutrons(e)}</strong> neutrons in the middle (in its most common form).</p>
+          <p><span class="dot v-e"></span> <strong>${e.n}</strong> electrons on ${elementShells(e).length} ring${elementShells(e).length > 1 ? 's' : ''}: ${elementShells(e).join(', ')}.</p>
+          <p class="small muted">Element number ${e.n} means ${e.n} proton${e.n > 1 ? 's' : ''}. That's what makes it ${esc(e.name.toLowerCase())}.</p>
+        </div>
+      </div>` : ''}
       <h2>Beauty connection</h2>
       ${e.beauty ? `<div class="box beauty"><p>${esc(e.beauty)}</p></div>` : `<p class="reading">${esc(e.note || 'No honest beauty link for this one.')}</p>`}
       <h2>In The Elements</h2>
