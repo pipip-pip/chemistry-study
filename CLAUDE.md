@@ -1,6 +1,6 @@
 # Chemistry Study: guide for coding agents
 
-A personal app for learning chemistry from zero, with beauty examples (skincare, hair, makeup). Built like the owner's Fashion Study app (`../fashion-study`): same structure, but its own lab-notebook look.
+A personal reading companion for learning chemistry from zero, with beauty examples (perfume, skincare, hair, makeup), for two books the owner has: *Chemistry For Dummies* 2nd ed. (John T. Moore) and *The Elements* (Theodore Gray). The app must not need the book files (they may be copy-protected), and must **never contain text copied from either book**, or guessed chapter titles or page numbers. Built like the owner's Fashion Study app (`../fashion-study`): same structure, but its own lab-notebook look.
 
 ## The owner and how to work with them
 - The owner is a **beginner programmer**. Explain changes in plain words, keep code simple, and give step-by-step instructions when they need to do something themselves.
@@ -12,13 +12,14 @@ A personal app for learning chemistry from zero, with beauty examples (skincare,
 - **Static site, no server, no build step, no npm.** Plain HTML, CSS and JS, hosted on **GitHub Pages**, files uploaded by hand. Opened locally with `start.command` (python3 http.server, port 8766).
 - **Never put an API key in any file, and never read, print or copy `key.txt` or `.env`.** The OpenAI key is pasted into Settings and stored in `localStorage` (`openaiKey`) only. Backups leave it out.
 - `books/` (the textbook PDF) is gitignored and never uploaded.
-- Data: IndexedDB `chemistry-study` (stores `lessonUser`, `review`, `mycards`, `chats`, `book`) and localStorage (`openaiKey`, `openaiModel`, `pageOffset`, `lastPage`). Backups include `BACKUP_STORES` only.
+- Data: IndexedDB `chemistry-study` (stores `lessonUser` `{id, studied, chapter, pages}`, `review`, `mycards`, `chats`, `book`) and localStorage (`openaiKey`, `openaiModel`, `pageOffset`, `lastPage`, `whereIAm` `{book: 'cfd'|'elements', chapter, page}`). Backups include `BACKUP_STORES` plus `whereIAm`, never the key.
 - Build HTML with template strings, always passing user or model text through `esc()` (or `fmt()` for AI answers).
 
 ## Files
-- `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `app.js` (plain globals, no modules).
-- `lessons.js`: `LESSONS`, each `{ id, symbol, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. Card ids are `lessonId:index`, so **add new cards at the end of a list**.
-- `app.js`: hash router (`#/lessons`, `#/lesson/<id>`, `#/cards`, `#/review`, `#/textbook?page=N`, `#/tutor`, `#/chat/<id|new>?lesson=&page=&q=`, `#/settings`).
+- `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `elements.js` → `app.js` (plain globals, no modules).
+- `lessons.js`: `LESSONS`, each `{ id, symbol, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. `readAlong` is the topic to look for in Chemistry For Dummies (a topic, never a chapter title). Card ids are `lessonId:index`, so **add new cards at the end of a list**.
+- `elements.js`: `ELEMENTS`, each `{ n, sym, name, group, period, about, beauty | null, note? }`. `beauty` only for real links; otherwise `null` with an honest `note`. Short, fact-checked.
+- `app.js`: hash router (`#/lessons`, `#/lesson/<id>`, `#/elements`, `#/element/<sym>`, `#/cards`, `#/review`, `#/textbook?page=N`, `#/tutor`, `#/chat/<id|new>?lesson=&element=&page=&q=`, `#/settings`).
 - `styles.css`: a lab-notebook look of its own: graph-paper grid, deep slate ink, teal `--accent`, violet `--violet` for beauty examples, sans text with monospace labels, rounded tiles and pill buttons. Lessons show as periodic-table tiles (`.elements`, each lesson's `symbol`). Light/dark by system setting.
 
 ## Content rules
@@ -27,7 +28,8 @@ A personal app for learning chemistry from zero, with beauty examples (skincare,
 
 ## OpenAI
 - `aiStream()` calls the **Responses API** (`POST https://api.openai.com/v1/responses`) straight from the browser with `instructions` (the `TUTOR` text), `input`, `store: false`, `stream: true`, `max_output_tokens`, and `reasoning: { effort: 'none' }` (retried without it if the model rejects that).
-- Saved messages `{ role, text, page?, image? }` become `input_text` / `input_image` (JPEG data URL) via `toOpenAI()`. The whole chat is sent each time.
+- Saved messages `{ role, text, where?, image? }` become `input_text` / `input_image` (JPEG data URL, about 1600px wide) via `toOpenAI()`, which puts the "I'm reading …" sentence (and, with a picture, "a page from my own copy of …") in front of the question. The whole chat is sent each time.
+- `TUTOR` style: both books named, own words with no long quotes, plain words then **bold** term, beauty examples, under 150 words, page numbers only from the user, never encourage mixing chemicals or products at home.
 - Default model `gpt-6-luna` (cheapest current model with image input, checked December 2026).
 - `friendlyError()` turns errors into plain-words messages: no key, wrong key, no credit, rate limit, unavailable model, timeout (`TIMEOUT_MS`), offline. OpenAI error responses may lack CORS headers, so a bad key can look like a network error; the message says so.
 

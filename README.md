@@ -1,11 +1,18 @@
 # Chemistry Study
 
-A calm study app for learning chemistry from zero, with examples from skincare, hair and makeup.
+A reading companion for learning chemistry from zero, with examples from perfume, skincare, hair and makeup. It goes alongside two books you own:
 
-- **Lessons:** short beginner lessons. Plain words first, then a beauty example, key points and the words to know.
+- *Chemistry For Dummies*, 2nd Edition, by John T. Moore (the main textbook)
+- *The Elements* by Theodore Gray (a photo book, one element at a time)
+
+The app doesn't need the book files and doesn't contain any text from them.
+
+- **Where I am:** pick the book, type the chapter and page you're on. It's remembered and told to the tutor with every question.
+- **Lessons:** short beginner lessons. Plain words first, then a beauty example, key points and the words to know. Each one says which topic to read alongside in *Chemistry For Dummies*, with a box for the chapter and pages in your copy.
+- **Elements:** a small periodic table of the elements you meet first. Each card has a plain-words sentence, its beauty connection (or says honestly that there isn't one), and where to find it in *The Elements*.
 - **Cards:** review questions that come back less often as you learn them. You can add your own.
 - **Textbook:** read your chemistry textbook PDF inside the app, and jump to any page.
-- **Tutor:** ask an AI tutor anything. You can add a photo or screenshot of a textbook page, and it points you to pages like (p. 12).
+- **Tutor:** ask an AI tutor anything. Add a photo or screenshot of the page you're reading (button, drag and drop, or paste) and it explains it in plain words. It writes page numbers like (p. 12), only ones you gave it.
 
 It's a **static website**, like Fashion Study and the language app: plain HTML, CSS and JavaScript, with no server, no npm and no build step.
 
@@ -19,6 +26,7 @@ It's a **static website**, like Fashion Study and the language app: plain HTML, 
 | `index.html` | The page, header and tabs |
 | `styles.css` | The look: a clean lab notebook, with lessons as periodic-table tiles |
 | `lessons.js` | All lesson text and their review cards |
+| `elements.js` | The element cards |
 | `app.js` | All the app logic, in sections marked `/* ---------- Name ---------- */` |
 | `start.command` | Double-click to open the app on your Mac |
 | `books/` | Put your textbook here as `books/textbook.pdf` (optional, never uploaded) |
@@ -39,9 +47,17 @@ Each device and browser needs the key once. Never paste the key into a file in t
 
 **The model** is `gpt-6-luna`: OpenAI's lowest-cost current model that can read pictures (December 2026). A typical answer costs well under one cent. You can change it in Settings.
 
-## Your textbook
+## How to use it while reading
 
-Either put the PDF in this folder as `books/textbook.pdf` (used when you open the app with `start.command`), or open the **Textbook** tab and click **Choose PDF…** (stored in that browser; this is the way on iPhone and on the website).
+1. On the **Lessons** page, fill in **Where I am**: the book, the chapter (number and title, as printed in your copy) and the page.
+2. Open the lesson that matches what you're reading. Under **Read alongside**, type the chapter and pages from your copy and click **Save**. **I'm reading this now** copies them into Where I am.
+3. Stuck on a page? Open **Tutor → New question**, take a photo of the page with your phone (or drag or paste a screenshot), and ask. Change the page in Where I am first if you've moved on.
+4. Reading *The Elements*? Open **Elements**, tap the same element, and use **Ask about this element** for more.
+5. Review your **Cards** a few minutes a day.
+
+## Your textbook PDF (optional)
+
+You don't need this: the app works with paper books. If you do have the textbook as a PDF without copy protection, either put the PDF in this folder as `books/textbook.pdf` (used when you open the app with `start.command`), or open the **Textbook** tab and click **Choose PDF…** (stored in that browser; this is the way on iPhone and on the website).
 
 If page 12 in the printed book isn't page 12 in the PDF, open **The page number doesn't match the book?** under the reader and type the difference once.
 

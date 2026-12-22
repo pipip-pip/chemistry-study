@@ -117,7 +117,7 @@ p { margin: 0 0 10px; }
 @media (max-width: 600px) {
   .top { flex-direction: column; align-items: stretch; gap: 8px; }
   .top nav { justify-content: space-between; }
-  .top nav a { padding: 4px 8px; min-height: 40px; }
+  .top nav a { padding: 4px 7px; min-height: 40px; font-size: 0.68rem; letter-spacing: 0.02em; }
 }
 
 main { max-width: 880px; margin: 0 auto; padding: 32px 16px 80px; padding-bottom: max(80px, env(safe-area-inset-bottom)); }
@@ -250,3 +250,59 @@ ul.reading li::before { content: ""; position: absolute; left: 4px; top: 0.6em; 
 .ask-form { margin-top: 20px; }
 .ask-extras { margin-top: 10px; }
 .settings-key input { flex: 1 1 260px; min-width: 0; }
+
+/* "Where I am" panel */
+.where { margin: 20px 0 24px; padding: 14px 18px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); min-width: 0; }
+.where legend { padding: 0 6px; margin-left: -6px; font-family: var(--mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.where label { margin-top: 4px; }
+.where-fields, .readalong-fields { display: grid; grid-template-columns: minmax(160px, 1fr) minmax(180px, 2fr) 100px; gap: 10px 12px; }
+.readalong-fields { grid-template-columns: minmax(200px, 2fr) minmax(120px, 1fr); max-width: 66ch; }
+.where-note { margin: 10px 0 0; }
+.ask-form .where { box-shadow: none; margin: 14px 0; }
+@media (max-width: 600px) {
+  .where-fields { grid-template-columns: 1fr 100px; }
+  .where-fields .w-chapter { grid-column: 1 / -1; grid-row: 2; }
+  .readalong-fields { grid-template-columns: 1fr; }
+}
+
+/* Add a page photo: button, drag and drop */
+.drop-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px; border: 1.5px dashed var(--line); border-radius: var(--radius); transition: border-color 0.15s, background 0.15s; }
+.drop-zone.dragging { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Elements: a small periodic table */
+.ptable { display: grid; grid-template-columns: repeat(18, minmax(0, 1fr)); gap: 4px; margin: 22px 0 10px; }
+.pt-empty { aspect-ratio: 1; border: 1px dashed var(--line); border-radius: 6px; opacity: 0.6; }
+.pt-el {
+  aspect-ratio: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  position: relative; border-radius: 6px; text-decoration: none; color: var(--paper);
+  background: var(--accent); transition: transform 0.15s;
+}
+.pt-el:hover { transform: scale(1.08); z-index: 1; }
+.pt-el.no-beauty { background: var(--muted); }
+.pt-el .pt-n { position: absolute; top: 2px; left: 4px; font-family: var(--mono); font-size: 0.55rem; }
+.pt-el .pt-sym { font-weight: 700; font-size: clamp(0.8rem, 2.2vw, 1.15rem); line-height: 1; }
+.pt-el .pt-name { display: none; }
+.pt-key { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pt-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--accent); }
+.pt-swatch.none { background: var(--muted); margin-left: 12px; }
+/* On a phone, 18 columns are too small to tap: show the elements as a tile grid instead */
+@media (max-width: 700px) {
+  .ptable { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+  .pt-empty { display: none; }
+  .pt-el { grid-column: auto !important; grid-row: auto !important; aspect-ratio: auto; min-height: 76px; padding: 14px 4px 8px; }
+  .pt-el .pt-sym { font-size: 1.4rem; }
+  .pt-el .pt-name { display: block; font-size: 0.66rem; margin-top: 4px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* One element's card */
+.el-card { display: flex; gap: 20px; align-items: flex-start; }
+.el-big {
+  position: relative; flex: none; width: 96px; height: 96px; border-radius: 14px;
+  display: grid; place-items: center; background: var(--accent); color: var(--paper);
+}
+.el-big .pt-n { position: absolute; top: 6px; left: 9px; font-family: var(--mono); font-size: 0.8rem; }
+.el-big .pt-sym { font-size: 2.6rem; font-weight: 700; letter-spacing: -0.02em; }
+.el-body { min-width: 0; }
+.el-body h1 { margin-bottom: 2px; }
+.el-body .kicker { margin-top: 0; }
+@media (max-width: 480px) { .el-card { flex-direction: column; gap: 12px; } .el-big { width: 76px; height: 76px; } .el-big .pt-sym { font-size: 2rem; } }

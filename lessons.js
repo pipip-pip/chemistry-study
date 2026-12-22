@@ -1,5 +1,6 @@
 /* Beginner chemistry lessons.
- * Each lesson: { id, symbol (its tile on the Lessons page), title, tagline, plain: [paragraphs], beauty: [paragraphs],
+ * Each lesson: { id, symbol (its tile on the Lessons page),
+ *   readAlong (the TOPIC to look for in Chemistry For Dummies; never a guessed chapter title or page), title, tagline, plain: [paragraphs], beauty: [paragraphs],
  *   points: [key points], terms: [[word, meaning]], cards: [{ q, a }] }.
  * Plain words come first, then the chemistry word. Every lesson has a beauty example.
  * The cards go into the review deck automatically (their id is "lessonId:index",
@@ -9,6 +10,7 @@ const LESSONS = [
   {
     id: 'atoms',
     symbol: 'At',
+    readAlong: 'atoms and what is inside them (protons, neutrons and electrons)',
     title: 'Atoms and elements',
     tagline: 'The tiny building blocks of everything',
     plain: [
@@ -43,6 +45,7 @@ const LESSONS = [
   {
     id: 'compounds',
     symbol: 'Mo',
+    readAlong: 'how atoms bond together (ionic and covalent bonds)',
     title: 'Molecules and compounds',
     tagline: 'When atoms join together',
     plain: [
@@ -74,6 +77,7 @@ const LESSONS = [
   {
     id: 'solutions',
     symbol: 'So',
+    readAlong: 'mixtures, solutions and concentration',
     title: 'Mixtures and solutions',
     tagline: 'Mixed, but not joined',
     plain: [
@@ -106,6 +110,7 @@ const LESSONS = [
   {
     id: 'polarity',
     symbol: 'Po',
+    readAlong: 'polar bonds, and why water is polar',
     title: 'Polar and non-polar',
     tagline: 'Why oil and water don\'t mix',
     plain: [
@@ -138,6 +143,7 @@ const LESSONS = [
   {
     id: 'emulsions',
     symbol: 'Em',
+    readAlong: 'soaps, detergents and other mixtures of oil and water (colloids)',
     title: 'Emulsions and surfactants',
     tagline: 'How creams and cleansers mix oil and water',
     plain: [
@@ -169,6 +175,7 @@ const LESSONS = [
   {
     id: 'ph',
     symbol: 'pH',
+    readAlong: 'acids, bases and pH',
     title: 'Acids, bases and pH',
     tagline: 'The 0 to 14 scale on your skincare',
     plain: [
@@ -203,6 +210,7 @@ const LESSONS = [
   {
     id: 'reactions',
     symbol: 'Rx',
+    readAlong: 'chemical reactions and balancing equations',
     title: 'Chemical reactions',
     tagline: 'Making new substances',
     plain: [
