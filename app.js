@@ -85,7 +85,7 @@
       const d = req.result;
       d.createObjectStore('lessonUser', { keyPath: 'id' }); // { id, studied, pages }
       d.createObjectStore('review', { keyPath: 'id' });     // { id, box, due }: review progress per card
-      d.createObjectStore('mycards', { keyPath: 'id' });    // { id, q, a, created }: cards you wrote
+      d.createObjectStore('mycards', { keyPath: 'id' });    // no longer used (making your own cards was removed)
       d.createObjectStore('chats', { keyPath: 'id' });      // tutor chats, see "Tutor" below
       d.createObjectStore('book', { keyPath: 'id' });       // { id: 'textbook', name, blob }; not in backups
     };
@@ -343,57 +343,24 @@
 
   async function deck() {
     const lessonCards = LESSONS.flatMap((l) => l.cards.map((c, i) => ({ id: `${l.id}:${i}`, q: c.q, a: c.a, lessonId: l.id })));
-    const mine = (await db.all('mycards')).sort((a, b) => a.created - b.created).map((c) => ({ ...c, mine: true }));
     const progress = Object.fromEntries((await db.all('review')).map((r) => [r.id, r]));
-    return [...lessonCards, ...mine].map((c) => ({ ...c, box: progress[c.id]?.box ?? 0, due: progress[c.id]?.due ?? 0 }));
+    return lessonCards.map((c) => ({ ...c, box: progress[c.id]?.box ?? 0, due: progress[c.id]?.due ?? 0 }));
   }
   const isDue = (c) => c.due < startOfToday() + DAY;
 
   async function viewCards() {
     const cards = await deck();
     const due = cards.filter(isDue).length;
-    const mine = cards.filter((c) => c.mine);
     const learned = cards.filter((c) => c.box >= 3).length;
     app.innerHTML = `
       <h1>Cards</h1>
-      <p class="muted">Quick questions to help you remember. Cards you know come back less often.</p>
+      <p class="muted">Quick questions from your lessons to help you remember. Cards you know come back less often.</p>
       <div class="box review-start">
         <p class="big-number">${due}</p>
         <p>${due === 1 ? 'card is' : 'cards are'} ready to review today.</p>
         ${due ? '<a class="btn primary" href="#/review">Start review</a>' : '<p class="muted">Nothing due. Come back tomorrow.</p>'}
         <p class="small muted">${cards.length} cards in your deck · ${learned} well learned</p>
-      </div>
-
-      <h2>Make your own card</h2>
-      <label for="new-q">Question</label>
-      <input id="new-q" type="text" placeholder="e.g. What does pH stand for?">
-      <label for="new-a">Answer</label>
-      <textarea id="new-a" rows="2" placeholder="The answer you want to remember"></textarea>
-      <div class="row" style="margin-top:10px">
-        <button type="button" class="primary" id="add-card">Add card</button>
-        <span class="saved-note" id="card-note" role="status"></span>
-      </div>
-
-      <h2>My cards</h2>
-      ${mine.length ? `<ul class="list">${mine.map((c) => `
-        <li><span class="grow"><strong>${esc(c.q)}</strong><br><span class="muted">${esc(c.a)}</span></span>
-          <button type="button" class="link small" data-del="${c.id}">Delete</button></li>`).join('')}</ul>`
-        : '<p class="muted">No cards of your own yet. Add one above and it joins your review deck.</p>'}`;
-
-    $('#add-card').onclick = async () => {
-      const q = $('#new-q').value.trim();
-      const a = $('#new-a').value.trim();
-      if (!q || !a) return flash('card-note', 'Add a question and an answer first.');
-      await db.put('mycards', { id: uid(), q, a, created: Date.now() });
-      await render();
-      flash('card-note', 'Card added');
-    };
-    $$('[data-del]').forEach((b) => b.onclick = async () => {
-      if (!confirm('Delete this card? This can\'t be undone.')) return;
-      await db.del('mycards', b.dataset.del);
-      await db.del('review', b.dataset.del);
-      render();
-    });
+      </div>`;
   }
 
   async function viewReview() {
@@ -416,7 +383,7 @@
       const lesson = c.lessonId && LESSON[c.lessonId];
       app.innerHTML = `
         <p class="small"><a href="#/cards">← Cards</a></p>
-        <p class="kicker">${queue.length} left${lesson ? ` · ${esc(lesson.title)}` : ' · My card'}</p>
+        <p class="kicker">${queue.length} left${lesson ? ` · ${esc(lesson.title)}` : ''}</p>
         <div class="box flashcard">
           <p class="fc-q">${esc(c.q)}</p>
           <div class="fc-a" hidden><p>${esc(c.a)}</p></div>
@@ -914,7 +881,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
       </div>
 
       <h2>Backup</h2>
-      <p class="small muted">Everything lives only in this browser, on this device. Export a backup now and then: it has your lesson progress and chapters, where you are in your books, cards, review progress and tutor chats (not the textbook PDF or your key). It's also how you move to another device.</p>
+      <p class="small muted">Everything lives only in this browser, on this device. Export a backup now and then: it has your lesson progress and chapters, where you are in your books, review progress and tutor chats (not the textbook PDF or your key). It's also how you move to another device.</p>
       <div class="row">
         <button type="button" id="export">Export backup</button>
         <button type="button" id="import">Import backup</button>
@@ -936,7 +903,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     $('#import-file').onchange = (e) => importBackup(e.target.files[0]);
   }
 
-  const BACKUP_STORES = ['lessonUser', 'review', 'mycards', 'chats'];
+  const BACKUP_STORES = ['lessonUser', 'review', 'chats'];
 
   async function exportBackup() {
     const backup = { app: 'chemistry-study', version: 1, exported: new Date().toISOString() };
@@ -954,7 +921,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     try {
       const backup = JSON.parse(await file.text());
       if (backup.app !== 'chemistry-study') throw new Error('it isn\'t a Chemistry Study backup');
-      if (!confirm(`Import ${(backup.chats || []).length} chat(s) and ${(backup.mycards || []).length} card(s), plus lesson and review progress? Items with the same id are replaced; nothing else is removed.`)) return;
+      if (!confirm(`Import ${(backup.chats || []).length} chat(s), plus lesson and review progress? Items with the same id are replaced; nothing else is removed.`)) return;
       await tx(BACKUP_STORES, 'readwrite', (...stores) => {
         stores.forEach((s, i) => (backup[BACKUP_STORES[i]] || []).forEach((item) => s.put(item)));
       });

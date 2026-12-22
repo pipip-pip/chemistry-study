@@ -12,7 +12,7 @@ A personal reading companion for learning chemistry from zero, with beauty examp
 - **Static site, no server, no build step, no npm.** Plain HTML, CSS and JS, hosted on **GitHub Pages**, files uploaded by hand. Opened locally with `start.command` (python3 http.server, port 8766).
 - **Never put an API key in any file, and never read, print or copy `key.txt` or `.env`.** The OpenAI key is pasted into Settings and stored in `localStorage` (`openaiKey`) only. Backups leave it out.
 - `books/` (the textbook PDF) is gitignored and never uploaded.
-- Data: IndexedDB `chemistry-study` (stores `lessonUser` `{id, studied, chapter, pages}`, `review`, `mycards`, `chats`, `book`) and localStorage (`openaiKey`, `openaiModel`, `pageOffset`, `lastPage`, `whereIAm` `{book: 'cfd'|'elements', chapter, page}`). Backups include `BACKUP_STORES` plus `whereIAm`, never the key.
+- Data: IndexedDB `chemistry-study` (stores `lessonUser` `{id, studied, chapter, pages}`, `review`, `chats`, `book`; plus an unused `mycards` left from when you could make your own cards) and localStorage (`openaiKey`, `openaiModel`, `pageOffset`, `lastPage`, `whereIAm` `{book: 'cfd'|'elements', chapter, page}`). Backups include `BACKUP_STORES` plus `whereIAm`, never the key.
 - Build HTML with template strings, always passing user or model text through `esc()` (or `fmt()` for AI answers).
 
 ## Files

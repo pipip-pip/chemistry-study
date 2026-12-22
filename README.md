@@ -10,7 +10,7 @@ The app doesn't need the book files and doesn't contain any text from them.
 - **Where I am:** pick the book, type the chapter and page you're on. It's remembered and told to the tutor with every question.
 - **Lessons:** short beginner lessons. Plain words first, then a beauty example, key points and the words to know. Each one says which topic to read alongside in *Chemistry For Dummies*, with a box for the chapter and pages in your copy.
 - **Elements:** a small periodic table of the elements you meet first. Each card has a plain-words sentence, its beauty connection (or says honestly that there isn't one), and where to find it in *The Elements*.
-- **Cards:** review questions that come back less often as you learn them. You can add your own.
+- **Cards:** review questions from the lessons that come back less often as you learn them.
 - **Textbook:** read your chemistry textbook PDF inside the app, and jump to any page.
 - **Tutor:** ask an AI tutor anything. Add a photo or screenshot of the page you're reading (button, drag and drop, or paste) and it explains it in plain words. It writes page numbers like (p. 12), only ones you gave it.
 
