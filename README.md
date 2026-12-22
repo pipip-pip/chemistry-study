@@ -17,7 +17,7 @@ It's a **static website**, like Fashion Study and the language app: plain HTML, 
 | File | What it is |
 |---|---|
 | `index.html` | The page, header and tabs |
-| `styles.css` | The look (same style as Fashion Study, with a teal accent) |
+| `styles.css` | The look: a clean lab notebook, with lessons as periodic-table tiles |
 | `lessons.js` | All lesson text and their review cards |
 | `app.js` | All the app logic, in sections marked `/* ---------- Name ---------- */` |
 | `start.command` | Double-click to open the app on your Mac |

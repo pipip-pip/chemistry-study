@@ -133,14 +133,14 @@
     app.innerHTML = `
       <h1>Lessons</h1>
       <p class="muted">Chemistry from zero, in plain words, with examples from skincare, hair and makeup. ${done} of ${LESSONS.length} studied.</p>
-      <ol class="lesson-list">${LESSONS.map((l, i) => `
-        <li><a href="#/lesson/${l.id}">
-          <span class="lesson-num">${i + 1}</span>
-          <span class="lesson-text">
-            <span class="lesson-title">${esc(l.title)}</span>
-            <span class="small muted">${esc(l.tagline)}</span>
-          </span>
-          ${users[l.id]?.studied ? '<span class="chip studied">Studied</span>' : ''}
+      <!-- Each lesson is a tile, like an element in the periodic table -->
+      <ol class="elements">${LESSONS.map((l, i) => `
+        <li><a class="element${users[l.id]?.studied ? ' done' : ''}" href="#/lesson/${l.id}">
+          <span class="el-num">${i + 1}</span>
+          ${users[l.id]?.studied ? '<span class="el-done" title="Studied">Studied</span>' : ''}
+          <span class="el-sym">${esc(l.symbol || l.title.slice(0, 2))}</span>
+          <span class="el-name">${esc(l.title)}</span>
+          <span class="el-tag">${esc(l.tagline)}</span>
         </a></li>`).join('')}
       </ol>`;
   }
@@ -159,7 +159,7 @@
 
     app.innerHTML = `
       <p class="small"><a href="#/lessons">← Lessons</a></p>
-      <p class="kicker">Lesson ${i + 1} of ${LESSONS.length}</p>
+      <p class="kicker"><span class="sym-badge">${esc(l.symbol || '')}</span> Lesson ${i + 1} of ${LESSONS.length}</p>
       <h1>${esc(l.title)}</h1>
       <label class="studied-toggle"><input type="checkbox" id="studied"${user.studied ? ' checked' : ''}> I've studied this</label>
 

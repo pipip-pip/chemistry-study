@@ -1,6 +1,6 @@
 # Chemistry Study: guide for coding agents
 
-A personal app for learning chemistry from zero, with beauty examples (skincare, hair, makeup). Built like the owner's Fashion Study app (`../fashion-study`): same structure, same look.
+A personal app for learning chemistry from zero, with beauty examples (skincare, hair, makeup). Built like the owner's Fashion Study app (`../fashion-study`): same structure, but its own lab-notebook look.
 
 ## The owner and how to work with them
 - The owner is a **beginner programmer**. Explain changes in plain words, keep code simple, and give step-by-step instructions when they need to do something themselves.
@@ -17,9 +17,9 @@ A personal app for learning chemistry from zero, with beauty examples (skincare,
 
 ## Files
 - `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `app.js` (plain globals, no modules).
-- `lessons.js`: `LESSONS`, each `{ id, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. Card ids are `lessonId:index`, so **add new cards at the end of a list**.
+- `lessons.js`: `LESSONS`, each `{ id, symbol, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. Card ids are `lessonId:index`, so **add new cards at the end of a list**.
 - `app.js`: hash router (`#/lessons`, `#/lesson/<id>`, `#/cards`, `#/review`, `#/textbook?page=N`, `#/tutor`, `#/chat/<id|new>?lesson=&page=&q=`, `#/settings`).
-- `styles.css`: Fashion Study's palette and type (paper, ink, serif reading, small uppercase sans labels), teal `--accent`, light/dark by system setting.
+- `styles.css`: a lab-notebook look of its own: graph-paper grid, deep slate ink, teal `--accent`, violet `--violet` for beauty examples, sans text with monospace labels, rounded tiles and pill buttons. Lessons show as periodic-table tiles (`.elements`, each lesson's `symbol`). Light/dark by system setting.
 
 ## Content rules
 - Plain words first, then the chemistry term in brackets. A beauty example in every lesson. Accuracy beats fun: don't change a fact to make it friendlier. No emoji.
