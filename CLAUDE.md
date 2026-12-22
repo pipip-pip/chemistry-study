@@ -1,6 +1,6 @@
 # Chemistry Study: guide for coding agents
 
-A personal reading companion for learning chemistry from zero, with beauty examples (perfume, skincare, hair, makeup), for two books the owner has: *Chemistry For Dummies* 2nd ed. (John T. Moore) and *The Elements* (Theodore Gray). The app must not need the book files (they may be copy-protected), and must **never contain text copied from either book**, or guessed chapter titles or page numbers. Built like the owner's Fashion Study app (`../fashion-study`): same structure, but its own lab-notebook look.
+A personal reading companion for learning chemistry from zero, with beauty examples (perfume, skincare, hair, makeup), for two books the owner has: *Chemistry For Dummies* 2nd ed. (John T. Moore) and *The Elements* (Theodore Gray). Unpacked copies of the owner's EPUBs (no DRM) live in the gitignored `books/` folder; the committed files must **never contain text copied from either book** (chapter titles are read from `books/` at runtime). Page numbers in `lessons.js` and `books.js` were checked against the EPUBs' printed-page markers, never guessed. On the website `books/` doesn't exist, so every book feature must degrade gracefully (`bookAvailable()`). Built like the owner's Fashion Study app (`../fashion-study`): same structure, but its own lab-notebook look.
 
 ## The owner and how to work with them
 - The owner is a **beginner programmer**. Explain changes in plain words, keep code simple, and give step-by-step instructions when they need to do something themselves.
@@ -10,21 +10,21 @@ A personal reading companion for learning chemistry from zero, with beauty examp
 
 ## Hard constraints
 - **Static site, no server, no build step, no npm.** Plain HTML, CSS and JS, hosted on **GitHub Pages**, files uploaded by hand. Opened locally with `start.command` (python3 http.server, port 8766).
-- **Never put an API key in any file, and never read, print or copy `key.txt` or `.env`.** The OpenAI key is pasted into Settings and stored in `localStorage` (`openaiKey`) only. Backups leave it out.
-- `books/` (the textbook PDF) is gitignored and never uploaded.
-- Data: IndexedDB `chemistry-study` (stores `lessonUser` `{id, studied, chapter, pages}`, `review`, `chats`, `book`; plus an unused `mycards` left from when you could make your own cards) and localStorage (`openaiKey`, `openaiModel`, `pageOffset`, `lastPage`, `whereIAm` `{book: 'cfd'|'elements', chapter, page}`). Backups include `BACKUP_STORES` plus `whereIAm`, never the key.
+- **Never put an API key in any file, and never read, print or copy `key.txt` or `.env`.** The OpenAI key is pasted into Settings and stored in `localStorage` (`openaiKey`) only. That entry is **shared with the owner's other apps** (same origin `pipip-pip.github.io`): Language/Dream Journal store it JSON-quoted, Fashion Study raw, so `getKey()` reads both and `setKey()` keeps the existing format. The model is Chemistry's own (`chemistryModel`), so it never changes the other apps' `openaiModel`. Backups leave it out.
+- `books/` (`chemistry-for-dummies/`, `the-elements/`: unpacked EPUBs) is gitignored and never uploaded.
+- Data: IndexedDB `chemistry-study` (stores `lessonUser` `{id, studied}`, `review`, `chats`; plus unused `mycards` and `book` from earlier versions) and localStorage (`openaiKey`, `chemistryModel`, `whereIAm` `{book: 'cfd'|'elements', chapter, page}`). Backups include `BACKUP_STORES` plus `whereIAm`, never the key.
 - Build HTML with template strings, always passing user or model text through `esc()` (or `fmt()` for AI answers).
 
 ## Files
-- `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `elements.js` → `app.js` (plain globals, no modules).
-- `lessons.js`: `LESSONS`, each `{ id, symbol, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. `readAlong` is the topic to look for in Chemistry For Dummies (a topic, never a chapter title). Card ids are `lessonId:index`, so **add new cards at the end of a list**.
+- `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `elements.js` → `books.js` → `app.js` (plain globals, no modules).
+- `lessons.js`: `LESSONS`, each `{ id, symbol, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. `read: [{ ch, from, to }]` are the printed pages to read in Chemistry For Dummies, checked against the EPUB. Card ids are `lessonId:index`, so **add new cards at the end of a list**.
 - `elements.js`: `ELEMENTS`, each `{ n, sym, name, group, period, about, beauty | null, note? }`. `beauty` only for real links; otherwise `null` with an honest `note`. Short, fact-checked.
-- `app.js`: hash router (`#/lessons`, `#/lesson/<id>`, `#/elements`, `#/element/<sym>`, `#/cards`, `#/review`, `#/textbook?page=N`, `#/tutor`, `#/chat/<id|new>?lesson=&element=&page=&q=`, `#/settings`).
+- `app.js`: hash router (`#/lessons`, `#/lesson/<id>`, `#/elements`, `#/element/<sym>`, `#/cards`, `#/review`, `#/books`, `#/read/<cfd|elements>?page=N`, `#/tutor`, `#/chat/<id|new>?lesson=&element=&book=&page=&excerpt=&q=`, `#/settings`).
 - `styles.css`: a lab-notebook look of its own: graph-paper grid, deep slate ink, teal `--accent`, violet `--violet` for beauty examples, sans text with monospace labels, rounded tiles and pill buttons. Lessons show as periodic-table tiles (`.elements`, each lesson's `symbol`). Light/dark by system setting.
 
 ## Content rules
 - Plain words first, then the chemistry term in brackets. A beauty example in every lesson. Accuracy beats fun: don't change a fact to make it friendlier. No emoji.
-- Page numbers are the ones **printed** in the book, written `(p. 12)`. `pageOffset` converts them to PDF pages.
+- Page numbers are the ones **printed** in the book, written `(p. 12)`. `books.js` (`BOOK_FILES`) maps each EPUB file to its printed page range; pages are elements with id `Page_N` (Chemistry For Dummies) or `page_N` (The Elements). The reader loads the file without `#fragment` and scrolls inside the frame, because a fragment would scroll the whole app.
 
 ## OpenAI
 - `aiStream()` calls the **Responses API** (`POST https://api.openai.com/v1/responses`) straight from the browser with `instructions` (the `TUTOR` text), `input`, `store: false`, `stream: true`, `max_output_tokens`, and `reasoning: { effort: 'none' }` (retried without it if the model rejects that).
@@ -35,4 +35,4 @@ A personal reading companion for learning chemistry from zero, with beauty examp
 
 ## Testing
 - Syntax: `osascript -l JavaScript app.js` ("Can't find variable" errors mean it parsed).
-- Behaviour: headless Chrome loading the app in a test page with `fetch` mocked to return fake OpenAI streams. Never test with the owner's real key.
+- Behaviour: headless Chrome loading the app in a test page with `fetch` mocked to return fake OpenAI streams. Never test with the owner's real key. Book features need http (not file://): serve the folder and pass non-OpenAI fetches through to the real files.

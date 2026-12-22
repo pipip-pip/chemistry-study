@@ -234,8 +234,16 @@ ul.reading li::before { content: ""; position: absolute; left: 4px; top: 0.6em; 
 .fc-a { margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); font-size: 1.1rem; color: var(--accent); }
 #fc-show, #fc-grade { justify-content: center; }
 
-/* Textbook */
-.pdf-reader { display: block; width: 100%; height: 80vh; margin-top: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--field); }
+/* Books: reading links and the reader */
+.readings { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 8px; max-width: 66ch; }
+.reading-link { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 44px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; }
+.reading-link:hover { border-color: var(--accent); }
+.rl-pages { flex: none; padding: 2px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-family: var(--mono); font-size: 0.78rem; white-space: nowrap; }
+.rl-title { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.reader-bar { margin-bottom: 4px; }
+.reader-bar #pg-prev, .reader-bar #pg-next { min-width: 44px; padding: 9px 12px; }
+.book-reader { display: block; width: 100%; height: 78vh; margin-top: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: #FFFFFF; }
+.book-entry .lesson-list { margin-top: 14px; }
 
 /* Tutor: chat bubbles */
 .bubble { background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; box-shadow: var(--shadow); padding: 12px 16px; margin: 12px 15% 12px 0; line-height: 1.55; }

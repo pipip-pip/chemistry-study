@@ -1,5 +1,5 @@
 /* Chemistry Study: a reading companion for "Chemistry For Dummies" and "The Elements":
- * beginner lessons, element cards, a textbook reader, review cards and an AI tutor.
+ * beginner lessons linked to the right pages, element cards, a reader for both books, review cards and an AI tutor.
  * A static site, like Fashion Study: everything is stored in this browser (IndexedDB),
  * and the OpenAI key is pasted into Settings, kept in localStorage, and sent only to OpenAI.
  */
@@ -78,7 +78,7 @@
     $$('select, input', panel).forEach((el) => { el.onchange = update; });
   }
 
-  // Everything else lives in IndexedDB, which can hold pictures and the textbook PDF.
+  // Everything else lives in IndexedDB, which can hold pictures.
   const dbReady = new Promise((resolve, reject) => {
     const req = indexedDB.open('chemistry-study', 1);
     req.onupgradeneeded = () => {
@@ -87,7 +87,7 @@
       d.createObjectStore('review', { keyPath: 'id' });     // { id, box, due }: review progress per card
       d.createObjectStore('mycards', { keyPath: 'id' });    // no longer used (making your own cards was removed)
       d.createObjectStore('chats', { keyPath: 'id' });      // tutor chats, see "Tutor" below
-      d.createObjectStore('book', { keyPath: 'id' });       // { id: 'textbook', name, blob }; not in backups
+      d.createObjectStore('book', { keyPath: 'id' });       // no longer used (the books are read from books/ now)
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -140,7 +140,9 @@
     [/^\/element\/([^/]+)$/, viewElement, 'elements'],
     [/^\/cards$/, viewCards, 'cards'],
     [/^\/review$/, viewReview, 'cards'],
-    [/^\/textbook$/, viewTextbook, 'textbook'],
+    [/^\/books$/, viewBooks, 'books'],
+    [/^\/read\/([^/]+)$/, viewRead, 'books'],
+    [/^\/textbook$/, () => { location.hash = '#/books'; }, 'books'],
     [/^\/tutor$/, viewTutor, 'tutor'],
     [/^\/chat\/([^/]+)$/, viewChat, 'tutor'],
     [/^\/settings$/, viewSettings, 'settings'],
@@ -205,13 +207,10 @@
     wireWherePanel();
   }
 
-  // "12-15" or "p. 12" -> 12: the first page number, used to open the textbook there.
-  const firstPage = (s) => parseInt(String(s || '').match(/\d+/)?.[0], 10) || 0;
-
   async function viewLesson(id) {
     const l = LESSON[id];
     if (!l) return notFound('lesson');
-    const user = { id, studied: false, chapter: '', pages: '', ...(await db.get('lessonUser', id)) };
+    const user = { id, studied: false, ...(await db.get('lessonUser', id)) };
     const i = LESSONS.indexOf(l);
     const prev = LESSONS[i - 1];
     const next = LESSONS[i + 1];
@@ -235,20 +234,14 @@
       <h2>Words to know</h2>
       <dl class="terms">${l.terms.map(([t, d]) => `<dt>${esc(t)}</dt><dd>${esc(d)}</dd>`).join('')}</dl>
 
-      <h2>Read alongside</h2>
-      <p class="reading">In <em>Chemistry For Dummies</em>, find the chapter about <strong>${esc(l.readAlong)}</strong>. Look it up in the contents of your copy and note it here.</p>
-      <div class="readalong-fields">
-        <div><label for="ra-chapter">Chapter in my copy (number and title)</label>
-          <input id="ra-chapter" type="text" value="${esc(user.chapter)}" placeholder="e.g. 3 and its title" autocomplete="off"></div>
-        <div><label for="pages">Pages</label>
-          <input id="pages" type="text" value="${esc(user.pages)}" placeholder="e.g. 41–48" autocomplete="off"></div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <button type="button" class="primary" id="save-pages">Save</button>
-        <button type="button" id="read-now"${user.chapter || user.pages ? '' : ' hidden'}>I'm reading this now</button>
-        <a class="btn" id="open-pages" href="#/textbook?page=${firstPage(user.pages)}"${firstPage(user.pages) ? '' : ' hidden'}>Open the textbook there</a>
-        <span class="saved-note" id="pages-note" role="status"></span>
-      </div>
+      <h2>Read in Chemistry For Dummies</h2>
+      <ul class="readings">${(l.read || []).map((r, k) => `
+        <li><a class="reading-link" href="#/read/cfd?page=${r.from}">
+          <span class="rl-pages">${pagesLabel(r)}</span>
+          <span class="rl-title" id="rl-${k}">Chapter ${r.ch}</span>
+        </a></li>`).join('')}
+      </ul>
+      <div id="no-book"></div>
 
       <h2>Practise</h2>
       <p>This lesson's ${l.cards.length} review cards are in your <a href="#/cards">Cards</a> deck.</p>
@@ -263,22 +256,15 @@
       user.studied = e.target.checked;
       await db.put('lessonUser', user);
     };
-    $('#save-pages').onclick = async () => {
-      user.chapter = $('#ra-chapter').value.trim();
-      user.pages = $('#pages').value.trim();
-      await db.put('lessonUser', user);
-      const n = firstPage(user.pages);
-      $('#open-pages').hidden = !n;
-      $('#open-pages').href = `#/textbook?page=${n}`;
-      $('#read-now').hidden = !(user.chapter || user.pages);
-      flash('pages-note');
-    };
-    // Copies this lesson's chapter and first page into "Where I am".
-    $('#read-now').onclick = () => {
-      setWhere({ book: 'cfd', chapter: user.chapter, page: firstPage(user.pages) ? String(firstPage(user.pages)) : '' });
-      flash('pages-note', `Where I am: ${whereShort(getWhere())}`);
-    };
+    // On your Mac, add each chapter's title from your copy; elsewhere, say where the book opens.
+    if (!(await bookAvailable('cfd'))) { $('#no-book').innerHTML = noBookNote('cfd'); return; }
+    (l.read || []).forEach(async (r, k) => {
+      const title = await chapterTitle('cfd', fileForPage('cfd', r.from)[0]);
+      const el = document.getElementById(`rl-${k}`);
+      if (title && el) el.textContent = title;
+    });
   }
+  const pagesLabel = (r) => (r.to && r.to !== r.from ? `pp. ${r.from}–${r.to}` : `p. ${r.from}`);
 
   /* ---------- Elements ----------
    * A small periodic table of the elements you meet first, each with a short card.
@@ -325,15 +311,26 @@
       <h2>Beauty connection</h2>
       ${e.beauty ? `<div class="box beauty"><p>${esc(e.beauty)}</p></div>` : `<p class="reading">${esc(e.note || 'No honest beauty link for this one.')}</p>`}
       <h2>In The Elements</h2>
-      <p class="reading">Look for number <strong>${e.n}</strong>. The book goes in order of atomic number, so ${esc(e.name.toLowerCase())} comes ${prevNumberHint(e)}.</p>
+      ${elementPages(e) ? `
+        <ul class="readings"><li><a class="reading-link" href="#/read/elements?page=${elementPages(e)[0]}">
+          <span class="rl-pages">pp. ${elementPages(e)[0]}–${elementPages(e)[1]}</span>
+          <span class="rl-title">${esc(e.name)}, number ${e.n}</span></a></li></ul>
+        <div id="no-book"></div>` : ''}
+      <p class="reading small muted">The book goes in order of atomic number, so ${esc(e.name.toLowerCase())} comes ${prevNumberHint(e)}.</p>
       <p><a class="btn primary" href="#/chat/new?element=${e.sym.toLowerCase()}">Ask about this element</a></p>
       <nav class="pager">
         ${prev ? `<a href="#/element/${prev.sym.toLowerCase()}">← ${esc(prev.name)}</a>` : '<span></span>'}
         ${next ? `<a href="#/element/${next.sym.toLowerCase()}">${esc(next.name)} →</a>` : ''}
       </nav>`;
+    bookAvailable('elements').then((ok) => { const n = document.getElementById('no-book'); if (!ok && n) n.innerHTML = noBookNote('elements'); });
   }
   // "right after element 21" or "first" (the book starts at hydrogen, number 1).
   const prevNumberHint = (e) => (e.n === 1 ? 'first' : `right after element ${e.n - 1}`);
+  // [first page, last page] of an element in The Elements (its file is chapter22.html for titanium).
+  const elementPages = (e) => {
+    const f = BOOK_FILES.elements.files.find(([file]) => file === `xhtml/chapter${String(e.n).padStart(2, '0')}.html`);
+    return f ? [f[1], f[2]] : null;
+  };
 
   /* ---------- Review cards ----------
    * A simple "box" system: a card you get right moves up a box and comes back later
@@ -417,90 +414,178 @@
     next();
   }
 
-  /* ---------- Textbook ----------
-   * Read your chemistry textbook PDF here. A copy in books/textbook.pdf is used when it's
-   * there (that folder is never uploaded to GitHub); otherwise add the PDF once, and it's
-   * stored in this browser. Page numbers everywhere are the ones PRINTED in the book;
-   * "page offset" converts them to the PDF's own page numbers.
+  /* ---------- Books ----------
+   * Read your two books (EPUBs you own) right here, at the printed page numbers.
+   * The books sit in the books/ folder on your Mac (never uploaded), so they open when you
+   * start the app with start.command. BOOK_FILES (books.js) says which file holds each page.
    */
-  const BUNDLED_BOOK = 'books/textbook.pdf';
-  const pageOffset = () => parseInt(store.get('pageOffset'), 10) || 0;
+  const bookInfo = (book) => BOOK_FILES[book];
+  // Printed page -> the file inside the book that holds it: [file, first page, last page].
+  function fileForPage(book, page) {
+    const files = bookInfo(book)?.files || [];
+    return files.find(([, a, b]) => page >= a && page <= b)
+      || files.filter(([, a]) => a <= page).sort((x, y) => y[1] - x[1])[0]
+      || files[0];
+  }
+  const pageUrl = (book, page) => {
+    const b = bookInfo(book);
+    const f = fileForPage(book, page);
+    return f ? `${b.base}${f[0]}#${b.anchor}${page}` : '';
+  };
+  // Chapter 4 from a file name like 09_…-ch04.xhtml; element files are chapter22.html.
+  const chapterOf = (book, file) => {
+    const m = file.match(book === 'cfd' ? /-ch(\d+)\.xhtml$/ : /chapter(\d+)\.html$/);
+    return m ? parseInt(m[1], 10) : 0;
+  };
+  const pagesOfFile = (book, file) => (bookInfo(book).files.find(([f]) => f === file) || [file, 0, 0]);
 
-  async function bundledBookExists() {
-    if (location.protocol === 'file:') return false; // can't check from a plain file; use "Choose PDF" instead
-    try { return (await fetch(BUNDLED_BOOK, { method: 'HEAD' })).ok; } catch { return false; }
+  // Is the book on this computer? (Only when opened with start.command, not on the website.)
+  const bookChecks = {};
+  function bookAvailable(book) {
+    if (!(book in bookChecks)) {
+      const b = bookInfo(book);
+      bookChecks[book] = location.protocol === 'file:' || !b ? Promise.resolve(false)
+        : fetch(b.base + b.files[0][0], { method: 'HEAD' }).then((r) => r.ok).catch(() => false);
+    }
+    return bookChecks[book];
+  }
+  const noBookNote = (book) => `<p class="small muted">${esc(BOOKS[book])} opens on your Mac only, when you start the app with <strong>start.command</strong>. The books are kept out of the website because they're your own copies.</p>`;
+
+  // Read a file of the book as a document (kept after the first time), to find titles and page text.
+  const docCache = {};
+  function bookDoc(book, file) {
+    const url = bookInfo(book).base + file;
+    if (!docCache[url]) {
+      docCache[url] = fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+        .then((t) => new DOMParser().parseFromString(t, file.endsWith('.xhtml') ? 'application/xhtml+xml' : 'text/html'))
+        .catch((e) => { delete docCache[url]; throw e; });
+    }
+    return docCache[url];
+  }
+  // A chapter's heading, read from your copy when it's on this computer (never stored in the app).
+  async function chapterTitle(book, file) {
+    try {
+      const d = await bookDoc(book, file);
+      const h = d.querySelector('h1, h2, title');
+      const title = (h?.textContent || '').replace(/\s+/g, ' ').trim();
+      const ch = chapterOf(book, file);
+      // "Chapter 4: …" for Chemistry For Dummies, so the number is always there.
+      return title && book === 'cfd' && ch && !/^chapter/i.test(title) ? `Chapter ${ch}: ${title}` : title;
+    } catch { return ''; }
+  }
+  // The text printed on one page: everything from that page's marker to the next one.
+  async function pageText(book, page, max = 6000) {
+    const b = bookInfo(book);
+    const f = fileForPage(book, page);
+    if (!f) return '';
+    const d = await bookDoc(book, f[0]);
+    const start = d.getElementById(`${b.anchor}${page}`);
+    if (!start) return '';
+    const walker = d.createTreeWalker(d.documentElement, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    walker.currentNode = start;
+    let text = '';
+    let block = '';
+    for (let n = walker.nextNode(); n && text.length < max; n = walker.nextNode()) {
+      if (n.nodeType === 1) {
+        if (n.id && n.id.startsWith(b.anchor) && n.id !== start.id) break; // the next page starts
+        if (/^(P|H[1-6]|LI|TR|DIV|FIGCAPTION)$/i.test(n.nodeName) && block.trim()) { text += `${block.trim()}\n`; block = ''; }
+      } else block += n.nodeValue.replace(/\s+/g, ' ');
+    }
+    text += block.trim();
+    return text.slice(0, max).trim();
   }
 
-  async function viewTextbook(params) {
-    const saved = await db.get('book', 'textbook');
-    const bundled = !saved && await bundledBookExists();
-    const pdfUrl = bundled ? BUNDLED_BOOK : saved && URL.createObjectURL(saved.blob);
-    if (saved) objectUrls.push(pdfUrl);
-    let page = parseInt(params.get('page'), 10) || parseInt(store.get('lastPage'), 10) || 1;
-    const pdfAt = (n) => `${pdfUrl}#page=${Math.max(1, n + pageOffset())}`;
-
-    if (!pdfUrl) {
-      app.innerHTML = `
-        <h1>Textbook</h1>
-        <p class="muted">Add your chemistry textbook as a PDF to read it here, next to your lessons. It's stored only in this browser, on this device.</p>
-        <label class="btn primary">Choose PDF…<input type="file" accept="application/pdf" id="pdf-file" hidden></label>`;
-    } else {
-      app.innerHTML = `
-        <h1>Textbook</h1>
-        <div class="row">
-          <label for="tb-page" style="margin:0">Page</label>
-          <input id="tb-page" type="number" min="1" value="${page}" style="max-width:110px">
-          <button type="button" id="tb-go">Go</button>
-          <a class="btn" id="tb-full" href="${esc(pdfAt(page))}" target="_blank" rel="noopener">Open full screen</a>
-          <a class="btn primary" id="tb-ask" href="#/chat/new?page=${page}">Ask the tutor about this page</a>
-        </div>
-        <iframe class="pdf-reader" id="tb-frame" src="${esc(pdfAt(page))}" title="My chemistry textbook"></iframe>
-        <details class="small" style="margin-top:12px">
-          <summary>The page number doesn't match the book?</summary>
-          <p>Books often start with a few unnumbered pages, so page 12 in print might be page 18 in the PDF. Type the difference here (18 − 12 = 6), and every page link in the app will open the right page.</p>
-          <div class="row"><input id="tb-offset" type="number" value="${pageOffset()}" style="max-width:110px" aria-label="Page offset">
-            <button type="button" id="tb-offset-save">Save</button><span class="saved-note" id="tb-note" role="status"></span></div>
-        </details>
-        ${saved ? `<p class="small muted">PDF: ${esc(saved.name)} · <label class="link small" style="display:inline">Replace<input type="file" accept="application/pdf" id="pdf-file" hidden></label> · <button type="button" class="link small" id="pdf-remove">Remove</button></p>` : ''}`;
-
-      const go = () => {
-        page = Math.max(1, parseInt($('#tb-page').value, 10) || 1);
-        store.set('lastPage', String(page));
-        const frame = $('#tb-frame');
-        // A PDF only jumps to a new page when the address really changes, so blank it first.
-        frame.src = 'about:blank';
-        setTimeout(() => { frame.src = pdfAt(page); }, 0);
-        $('#tb-full').href = pdfAt(page);
-        $('#tb-ask').href = `#/chat/new?page=${page}`;
-      };
-      $('#tb-go').onclick = go;
-      $('#tb-page').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
-      $('#tb-offset-save').onclick = () => {
-        store.set('pageOffset', String(parseInt($('#tb-offset').value, 10) || ''));
-        go();
-        flash('tb-note');
-      };
-      if ($('#pdf-remove')) $('#pdf-remove').onclick = async () => {
-        if (!confirm('Remove the textbook PDF from this browser? Your lessons and notes stay.')) return;
-        await db.del('book', 'textbook');
-        render();
-      };
-      store.set('lastPage', String(page));
+  async function viewBooks() {
+    const where = getWhere();
+    app.innerHTML = `
+      <h1>Books</h1>
+      <p class="muted">Your two books, opened at the printed page numbers. Lessons and element cards link straight to the right pages.</p>
+      ${Object.keys(BOOKS).map((book) => `
+        <section class="book-entry">
+          <h2>${esc(BOOK_LONG[book])}</h2>
+          <div class="row">
+            <label for="go-${book}" style="margin:0">Page</label>
+            <input id="go-${book}" type="text" inputmode="numeric" style="max-width:100px" value="${where.book === book ? esc(where.page) : ''}">
+            <button type="button" data-go="${book}">Open</button>
+          </div>
+          <div class="book-contents" id="contents-${book}"><p class="small muted">Loading the contents…</p></div>
+        </section>`).join('')}`;
+    document.querySelectorAll('[data-go]').forEach((btn) => {
+      const book = btn.dataset.go;
+      const input = document.getElementById(`go-${book}`);
+      const open = () => { const n = parseInt(input.value, 10); if (n) location.hash = `#/read/${book}?page=${n}`; };
+      btn.onclick = open;
+      input.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+    });
+    for (const book of Object.keys(BOOKS)) {
+      const box = document.getElementById(`contents-${book}`);
+      if (!(await bookAvailable(book))) { box.innerHTML = noBookNote(book); continue; }
+      // The chapters with their first page. Titles are read from your copy each time.
+      const chapters = bookInfo(book).files.filter(([f]) => chapterOf(book, f));
+      const titles = await Promise.all(chapters.map(([f]) => chapterTitle(book, f)));
+      if (!box.isConnected) return;
+      box.innerHTML = `<ul class="lesson-list">${chapters.map(([f, a], i) => `
+        <li><a href="#/read/${book}?page=${a}"><span class="lesson-num">${chapterOf(book, f)}</span>
+          <span class="lesson-text"><span class="lesson-title">${esc(titles[i] || `Chapter ${chapterOf(book, f)}`)}</span>
+          <span class="small muted">p. ${a}</span></span></a></li>`).join('')}</ul>`;
     }
+  }
 
-    if ($('#pdf-file')) $('#pdf-file').onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
+  async function viewRead(book, params) {
+    if (!bookInfo(book)) return notFound('book');
+    const b = bookInfo(book);
+    const lastPage = b.files.reduce((m, [, , z]) => Math.max(m, z), 1);
+    const where = getWhere();
+    let page = parseInt(params.get('page'), 10) || (where.book === book && parseInt(where.page, 10)) || b.files[0][1];
+    page = Math.min(Math.max(page, 1), lastPage);
+    const available = await bookAvailable(book);
+    const file = fileForPage(book, page)[0];
+    const ch = chapterOf(book, file);
+    const [, from, to] = pagesOfFile(book, file);
+
+    app.innerHTML = `
+      <p class="small"><a href="#/books">← Books</a></p>
+      <p class="kicker">${esc(BOOKS[book])}${ch ? ` · ${book === 'cfd' ? 'Chapter' : 'Element'} ${ch}` : ''} · pp. ${from}–${to}</p>
+      <h1 id="read-title">Page ${page}</h1>
+      ${available ? `
+        <div class="row reader-bar">
+          <button type="button" id="pg-prev" aria-label="Previous page"${page <= 1 ? ' disabled' : ''}>←</button>
+          <input id="pg" type="text" inputmode="numeric" value="${page}" style="max-width:90px" aria-label="Page">
+          <button type="button" id="pg-next" aria-label="Next page"${page >= lastPage ? ' disabled' : ''}>→</button>
+          <a class="btn primary" id="ask-page" href="#/chat/new?book=${book}&page=${page}&excerpt=1">Ask the tutor about this page</a>
+          <a class="btn" href="${esc(pageUrl(book, page))}" target="_blank" rel="noopener">Open on its own</a>
+        </div>
+        <iframe class="book-reader" id="reader" src="${esc(pageUrl(book, page).split('#')[0])}" data-page="${page}" title="${esc(BOOKS[book])}, page ${page}"></iframe>
+        <p class="small muted">Opening a page also sets "Where I am" for the tutor.</p>` : noBookNote(book)}`;
+    if (!available) return;
+
+    const goTo = (n) => { if (n >= 1 && n <= lastPage) location.hash = `#/read/${book}?page=${n}`; };
+    $('#pg-prev').onclick = () => goTo(page - 1);
+    $('#pg-next').onclick = () => goTo(page + 1);
+    $('#pg').onkeydown = (e) => { if (e.key === 'Enter') goTo(parseInt($('#pg').value, 10)); };
+    // Make the book easy to read inside the frame: a comfortable width, and pictures that fit.
+    const frame = $('#reader');
+    const settle = () => {
       try {
-        // Copy the bytes, because Safari can store a File as a link to the original that breaks later.
-        const blob = new Blob([await file.arrayBuffer()], { type: 'application/pdf' });
-        await db.put('book', { id: 'textbook', name: file.name, blob });
-        navigator.storage?.persist?.().catch(() => {}); // ask the browser to keep it
-        render();
-      } catch (err) {
-        alert(`Couldn't store that PDF: ${err.message || err}. Check there's space on this device and try again.`);
-      }
+        const d = frame.contentDocument;
+        if (!d || d.readyState !== 'complete' || d.URL === 'about:blank' || d.getElementById('cs-reader-style')) return;
+        const s = d.createElement('style');
+        s.id = 'cs-reader-style';
+        s.textContent = 'body{max-width:40em;margin:0 auto!important;padding:16px 20px 40vh!important;font-size:17px;line-height:1.6}img{max-width:100%;height:auto}';
+        d.head.appendChild(s);
+        // Jump to the page inside the frame only (scrollIntoView would move the whole app too).
+        const mark = d.getElementById(`${b.anchor}${page}`);
+        if (mark) d.defaultView.scrollTo(0, mark.getBoundingClientRect().top + d.defaultView.scrollY - 12);
+      } catch { /* leave the book's own look */ }
     };
+    frame.onload = settle;
+    settle(); // in case the book page had already finished loading
+
+    // Remember this page, with the chapter, as "Where I am".
+    const title = ch ? await chapterTitle(book, file) : '';
+    if (title && $('#read-title')) $('#read-title').textContent = title;
+    const chapter = !ch ? '' : book === 'cfd' ? (title.replace(/^chapter\s*/i, '') || String(ch)) : String(ch);
+    setWhere({ book, chapter, page: String(page) });
   }
 
   /* ---------- Tutor ----------
@@ -513,14 +598,14 @@
 They are reading two books they own:
 - "${BOOK_LONG.cfd}", their main textbook.
 - "${BOOK_LONG.elements}", a photo book with one element at a time, in order of atomic number.
-Each question starts with where they are in a book. Any excerpt or page photo they send is from their own copy.
+Each question starts with where they are in a book. Any page text or page photo they send is from their own copy.
 
 - Explain in your own words. Don't quote long passages from either book; a few words to point at something is fine.
 - Plain words first, then the chemistry term in bold the first time, e.g. "water-loving (**hydrophilic**)".
 - Use a beauty example where it fits: a perfume, a cream, a cleanser, a toner, nail polish remover, hair dye, soap.
 - Keep answers under 150 words unless they ask for more. Answer their real question first, then offer to go deeper.
-- Page photos: explain what's on the page in plain words, step by step. If part is blurry or cut off, say what you can't read rather than guessing.
-- Page numbers: write them like (p. 12), and only use page numbers they told you or that are printed in a photo they sent. Never guess chapter titles or page numbers for either book.
+- Page text and photos: explain what's on the page in plain words, step by step. If part is blurry or cut off, say what you can't read rather than guessing.
+- Page numbers: write them like (p. 12), and only use page numbers given to you here, in their message, or printed in a photo they sent. Never guess chapter titles or page numbers for either book.
 - Be accurate. If you're not sure, or it depends on their exact product, say so.
 - Safety: never encourage mixing chemicals or beauty products at home, or making DIY versions of chemical products. For skin reactions or medical questions, suggest a pharmacist or dermatologist.
 - Simple formulas are fine (H₂O, NaCl). Don't use LaTeX.
@@ -530,16 +615,28 @@ Each question starts with where they are in a book. Any excerpt or page photo th
   // gpt-6-luna: OpenAI's lowest-cost current model that can read pictures (checked December 2026).
   const DEFAULT_MODEL = 'gpt-6-luna';
   const TIMEOUT_MS = 60000; // give up when OpenAI sends nothing for a minute
-  const getKey = () => store.get('openaiKey');
+  /* The key is shared with your other apps: on the website they all live at the same address,
+   * so a key saved in any of them works here too. Language and Dream Journal save it in quote
+   * marks ("sk-…"), Fashion Study without, so read both, and save in the format already there. */
+  const KEY_NAME = 'openaiKey';
+  const getKey = () => {
+    const raw = store.get(KEY_NAME).trim();
+    if (raw.startsWith('"')) { try { return String(JSON.parse(raw)).trim(); } catch { /* use as it is */ } }
+    return raw;
+  };
+  const setKey = (key) => {
+    if (!key) return store.set(KEY_NAME, '');
+    const quoted = store.get(KEY_NAME).trim().startsWith('"');
+    store.set(KEY_NAME, quoted ? JSON.stringify(key) : key);
+  };
   // "GPT-6 Luna" -> "gpt-6-luna", so a name typed the way OpenAI's website writes it still works.
   const modelId = (name) => name.trim().toLowerCase().replace(/\s+/g, '-');
-  const openaiModel = () => modelId(store.get('openaiModel')) || DEFAULT_MODEL;
+  const openaiModel = () => modelId(store.get('chemistryModel')) || DEFAULT_MODEL;
 
   function tutorInstructions(chat) {
     const l = chat.lessonId && LESSON[chat.lessonId];
     const e = chat.element && ELEMENT[chat.element];
     if (l) {
-      const mine = [chat.chapter && `chapter ${chat.chapter}`, chat.pages && `pages ${chat.pages}`].filter(Boolean).join(', ');
       return `${TUTOR}
 
 ---
@@ -548,14 +645,14 @@ They are studying the lesson "${l.title}" in their app. It says:
 ${l.plain.join(' ')}
 Beauty example: ${l.beauty.join(' ')}
 Key points: ${l.points.join(' ')}
-${mine ? `In their copy of Chemistry For Dummies, they noted it's covered in ${mine}.` : 'They haven\'t noted the matching chapter of Chemistry For Dummies yet.'}`;
+In Chemistry For Dummies it's covered in: ${(l.read || []).map((r) => `chapter ${r.ch}, ${pagesLabel(r)}`).join('; ')}.`;
     }
     if (e) {
       return `${TUTOR}
 
 ---
 
-They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) from the Elements page of their app. Its card says: ${e.about} ${e.beauty ? `Beauty connection: ${e.beauty}` : e.note || ''}`;
+They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) from the Elements page of their app. Its card says: ${e.about} ${e.beauty ? `Beauty connection: ${e.beauty}` : e.note || ''}${elementPages(e) ? `\nIn The Elements it's on pages ${elementPages(e)[0]}–${elementPages(e)[1]}.` : ''}`;
     }
     return TUTOR;
   }
@@ -566,12 +663,14 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     if (m.role === 'assistant') return { role: 'assistant', content: m.text };
     const lines = [];
     if (m.where) lines.push(whereSentence(m.where));
-    else if (m.page) lines.push(`I'm looking at page ${m.page} of my textbook.`);
+    else if (m.page) lines.push(`I'm looking at page ${m.page} of my book.`);
     if (m.image) {
       const book = m.where && BOOKS[m.where.book];
       lines.push(`The picture is a page from my own copy of ${book || 'a book I own'}. Please explain what's on it in plain words.`);
     }
-    const text = lines.length ? `(${lines.join(' ')})\n${m.text}` : m.text;
+    let text = lines.length ? `(${lines.join(' ')})\n${m.text}` : m.text;
+    // The words printed on the page, taken from your own copy of the book.
+    if (m.excerpt?.text) text += `\n\nHere is the text of page ${m.excerpt.page} of ${BOOKS[m.excerpt.book] || 'my book'}, from my own copy:\n---\n${m.excerpt.text}\n---`;
     const content = [{ type: 'input_text', text }];
     if (m.image) content.push({ type: 'input_image', image_url: m.image, detail: 'auto' });
     return { role: 'user', content };
@@ -683,12 +782,12 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
   }
 
   // Light formatting for answers: paragraphs, bullets, **bold**, headings,
-  // and page references like (p. 12) become links to that page of the textbook.
-  const fmt = (t) => esc(t)
+  // and page references like (p. 12) become links to that page of the book.
+  const fmt = (t, book = 'cfd') => esc(t)
     .replace(/^#{1,4} (.+)$/gm, '<strong>$1</strong>')
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
     .replace(/^[-*] (.+)$/gm, '• $1')
-    .replace(/\(pp?\. ?(\d+)(?:[–-]\d+)?\)/g, (m, n) => `<a class="page-ref" href="#/textbook?page=${n}">${m}</a>`)
+    .replace(/\(pp?\. ?(\d+)(?:[–-]\d+)?\)/g, (m, n) => `<a class="page-ref" href="#/read/${book}?page=${n}">${m}</a>`)
     .split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
   const keyHint = () => (getKey() ? '' :
@@ -715,17 +814,17 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     let saved = !isNew;
     if (isNew && LESSON[params.get('lesson')]) {
       chat.lessonId = params.get('lesson');
-      const u = await db.get('lessonUser', chat.lessonId);
-      chat.pages = u?.pages || '';
-      chat.chapter = u?.chapter || '';
     }
     if (isNew && ELEMENT[params.get('element')]) chat.element = params.get('element');
     const lesson = chat.lessonId && LESSON[chat.lessonId];
     const element = chat.element && ELEMENT[chat.element];
     // "Where I am" for this question: what you saved, or the page you came from in the reader.
     const where = getWhere();
+    if (BOOKS[params.get('book')]) where.book = params.get('book');
     if (params.get('page')) where.page = params.get('page');
     let image = null; // the picture waiting to be sent, as a data URL
+    // Which book (p. 12) links in answers open: the one in your latest question.
+    const chatBook = () => chat.messages.filter((m) => m.where).at(-1)?.where.book || where.book || 'cfd';
 
     app.innerHTML = `
       <p class="small"><a href="#/tutor">← Tutor</a></p>
@@ -739,6 +838,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
         <label for="q">${chat.messages.length ? 'Ask a follow-up' : 'Your question'}</label>
         <textarea id="q" rows="3" placeholder="e.g. Why does micellar water remove makeup without rinsing?"></textarea>
         ${wherePanel(where, { save: false })}
+        <label class="studied-toggle" id="excerpt-row" hidden><input type="checkbox" id="excerpt"${params.get('excerpt') ? ' checked' : ''}> Send the words on this page from my book with my question</label>
         <div class="drop-zone" id="drop">
           <label class="btn" style="margin:0">Add a photo of the page<input type="file" accept="image/*" id="pic" hidden></label>
           <span class="small muted">or drag a picture here, or paste a screenshot</span>
@@ -756,15 +856,25 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     else if (element && !chat.messages.length) q.value = `Tell me about ${element.name.toLowerCase()} in plain words. Where do I meet it in beauty products?`;
     else if (params.get('page')) q.value = `Can you explain page ${params.get('page')} in plain words?`;
     wireWherePanel();
+    // Offer to send the page's words when that book is on this computer.
+    const excerptRow = $('#excerpt-row');
+    const offerExcerpt = async () => {
+      const w = readWherePanel();
+      const ok = !!parseInt(w.page, 10) && await bookAvailable(w.book);
+      if (excerptRow.isConnected) excerptRow.hidden = !ok;
+    };
+    offerExcerpt();
+    ['#w-book', '#w-page'].forEach((s) => $(s).addEventListener('change', offerExcerpt));
 
     const paint = () => {
       $('#chat').innerHTML = chat.messages.map((m) => (m.role === 'user' ? `
         <div class="bubble me">
           ${m.where ? `<span class="chip">${esc(whereShort(m.where))}</span>` : m.page ? `<span class="chip">p. ${esc(m.page)}</span>` : ''}
-          ${m.image ? `<img class="bubble-pic" src="${m.image}" alt="Textbook page you sent">` : ''}
+          ${m.excerpt ? `<span class="chip">Page text sent</span>` : ''}
+          ${m.image ? `<img class="bubble-pic" src="${m.image}" alt="Book page you sent">` : ''}
           <p>${esc(m.text)}</p>
         </div>` : `
-        <div class="bubble"><span class="ai-label">AI answer</span>${fmt(m.text)}</div>`)).join('');
+        <div class="bubble"><span class="ai-label">AI answer</span>${fmt(m.text, chatBook())}</div>`)).join('');
     };
     const showPicture = () => {
       $('#pic-preview').innerHTML = image ? `
@@ -808,6 +918,14 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
       const here = readWherePanel();
       setWhere(here); // remembered for next time
       const msg = { role: 'user', text, where: here, ...(image ? { image } : {}) };
+      // The words printed on that page, read from your copy of the book on this computer.
+      const sendWords = !excerptRow.hidden && $('#excerpt').checked;
+      if (sendWords) {
+        try {
+          const words = await pageText(here.book, parseInt(here.page, 10));
+          if (words) msg.excerpt = { book: here.book, page: here.page, text: words };
+        } catch { /* send the question without the page's words */ }
+      }
       chat.messages.push(msg);
       if (!chat.title) chat.title = text.length > 70 ? `${text.slice(0, 67)}…` : text;
       await db.put('chats', chat);
@@ -817,6 +935,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
       }
       q.value = '';
       image = null;
+      $('#excerpt').checked = false; // one page's words per question; tick again for a follow-up about it
       showPicture();
       paint();
       $('#ask-status').textContent = '';
@@ -826,7 +945,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
         const answer = await aiStream({
           instructions: tutorInstructions(chat),
           input: chat.messages.map(toOpenAI),
-          onText: (t) => { $('#pending').innerHTML = `<div class="bubble"><span class="ai-label">AI answer</span>${fmt(t)}</div>`; },
+          onText: (t) => { $('#pending').innerHTML = `<div class="bubble"><span class="ai-label">AI answer</span>${fmt(t, chatBook())}</div>`; },
         });
         chat.messages.push({ role: 'assistant', text: answer });
         await db.put('chats', chat);
@@ -840,6 +959,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
         if (chat.messages.length) await db.put('chats', chat);
         else { await db.del('chats', chat.id); saved = false; chat.title = ''; history.replaceState(null, '', '#/chat/new'); }
         q.value = msg.text;
+        $('#excerpt').checked = sendWords;
         image = msg.image || null;
         showPicture();
         paint();
@@ -865,6 +985,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
       <h1>Settings</h1>
       <h2>AI tutor</h2>
       <p class="small muted">The tutor is OpenAI. Your key is stored only in this browser and sent only to OpenAI. Each answer costs a fraction of a cent.</p>
+      <p class="small muted">It's the same key as your other apps: on the website, a key saved in Language, Dream Journal or Fashion Study already works here. When you open the app on your Mac with start.command, paste it once here.</p>
       <p class="small muted"><strong>OpenAI API use is billed separately from ChatGPT.</strong> A ChatGPT Plus or Pro subscription doesn't include API credit. Add credit at platform.openai.com under Settings → Billing.</p>
       <label for="key-openai">OpenAI API key</label>
       <div class="row settings-key">
@@ -881,7 +1002,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
       </div>
 
       <h2>Backup</h2>
-      <p class="small muted">Everything lives only in this browser, on this device. Export a backup now and then: it has your lesson progress and chapters, where you are in your books, review progress and tutor chats (not the textbook PDF or your key). It's also how you move to another device.</p>
+      <p class="small muted">Everything lives only in this browser, on this device. Export a backup now and then: it has your lesson progress and chapters, where you are in your books, review progress and tutor chats (not the books or your key). It's also how you move to another device.</p>
       <div class="row">
         <button type="button" id="export">Export backup</button>
         <button type="button" id="import">Import backup</button>
@@ -890,14 +1011,14 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
 
     $('#ai-save').onclick = () => {
       const key = $('#key-openai').value.trim(); // an empty box keeps the saved key
-      if (key) store.set('openaiKey', key);
+      if (key) setKey(key);
       const m = modelId($('#openai-model').value);
-      store.set('openaiModel', m && m !== DEFAULT_MODEL ? m : '');
+      store.set('chemistryModel', m && m !== DEFAULT_MODEL ? m : ''); // its own name, so other apps' model stays as it is
       viewSettings();
       flash('ai-note');
     };
     const clear = $('#key-clear');
-    if (clear) clear.onclick = () => { store.set('openaiKey', ''); viewSettings(); };
+    if (clear) clear.onclick = () => { if (confirm('Remove the OpenAI key from this browser? Your other apps on this website use the same key, so they lose it too.')) { setKey(''); viewSettings(); } };
     $('#export').onclick = exportBackup;
     $('#import').onclick = () => $('#import-file').click();
     $('#import-file').onchange = (e) => importBackup(e.target.files[0]);

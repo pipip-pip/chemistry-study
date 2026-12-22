@@ -1,6 +1,6 @@
 /* Beginner chemistry lessons.
  * Each lesson: { id, symbol (its tile on the Lessons page),
- *   readAlong (the TOPIC to look for in Chemistry For Dummies; never a guessed chapter title or page), title, tagline, plain: [paragraphs], beauty: [paragraphs],
+ *   read (pages to read in Chemistry For Dummies: [{ ch, from, to }], printed page numbers checked in the book), title, tagline, plain: [paragraphs], beauty: [paragraphs],
  *   points: [key points], terms: [[word, meaning]], cards: [{ q, a }] }.
  * Plain words come first, then the chemistry word. Every lesson has a beauty example.
  * The cards go into the review deck automatically (their id is "lessonId:index",
@@ -10,7 +10,7 @@ const LESSONS = [
   {
     id: 'atoms',
     symbol: 'At',
-    readAlong: 'atoms and what is inside them (protons, neutrons and electrons)',
+    read: [{ ch: 4, from: 54, to: 60 }, { ch: 5, from: 78, to: 86 }],
     title: 'Atoms and elements',
     tagline: 'The tiny building blocks of everything',
     plain: [
@@ -45,7 +45,7 @@ const LESSONS = [
   {
     id: 'compounds',
     symbol: 'Mo',
-    readAlong: 'how atoms bond together (ionic and covalent bonds)',
+    read: [{ ch: 13, from: 200, to: 210 }, { ch: 14, from: 215, to: 220 }],
     title: 'Molecules and compounds',
     tagline: 'When atoms join together',
     plain: [
@@ -77,7 +77,7 @@ const LESSONS = [
   {
     id: 'solutions',
     symbol: 'So',
-    readAlong: 'mixtures, solutions and concentration',
+    read: [{ ch: 3, from: 42, to: 44 }, { ch: 9, from: 137, to: 139 }],
     title: 'Mixtures and solutions',
     tagline: 'Mixed, but not joined',
     plain: [
@@ -110,7 +110,7 @@ const LESSONS = [
   {
     id: 'polarity',
     symbol: 'Po',
-    readAlong: 'polar bonds, and why water is polar',
+    read: [{ ch: 14, from: 227, to: 233 }, { ch: 9, from: 138, to: 138 }],
     title: 'Polar and non-polar',
     tagline: 'Why oil and water don\'t mix',
     plain: [
@@ -143,7 +143,7 @@ const LESSONS = [
   {
     id: 'emulsions',
     symbol: 'Em',
-    readAlong: 'soaps, detergents and other mixtures of oil and water (colloids)',
+    read: [{ ch: 9, from: 153, to: 154 }, { ch: 17, from: 259, to: 259 }],
     title: 'Emulsions and surfactants',
     tagline: 'How creams and cleansers mix oil and water',
     plain: [
@@ -175,7 +175,7 @@ const LESSONS = [
   {
     id: 'ph',
     symbol: 'pH',
-    readAlong: 'acids, bases and pH',
+    read: [{ ch: 11, from: 170, to: 173 }, { ch: 11, from: 182, to: 185 }],
     title: 'Acids, bases and pH',
     tagline: 'The 0 to 14 scale on your skincare',
     plain: [
@@ -210,7 +210,7 @@ const LESSONS = [
   {
     id: 'reactions',
     symbol: 'Rx',
-    readAlong: 'chemical reactions and balancing equations',
+    read: [{ ch: 7, from: 109, to: 124 }],
     title: 'Chemical reactions',
     tagline: 'Making new substances',
     plain: [
