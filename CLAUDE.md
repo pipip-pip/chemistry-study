@@ -16,10 +16,14 @@ A personal reading companion for learning chemistry from zero, with beauty examp
 - Build HTML with template strings, always passing user or model text through `esc()` (or `fmt()` for AI answers).
 
 ## Files
-- `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `elements.js` → `books.js` → `visuals.js` → `app.js` (plain globals, no modules).
+- `index.html`: header, tabs, `<main id="app">`. Scripts: `lessons.js` → `elements.js` → `books.js` → `visuals.js` → `pictures.js` → `quiz.js` → `app.js` (plain globals, no modules).
 - `lessons.js`: `LESSONS`, each `{ id, symbol, title, tagline, plain[], beauty[], points[], terms[[word, meaning]], cards[{q, a}] }`. `read: [{ ch, from, to }]` are the printed pages to read in Chemistry For Dummies, checked against the EPUB. Card ids are `lessonId:index`, so **add new cards at the end of a list**.
 - `elements.js`: `ELEMENTS`, each `{ n, sym, name, group, period, about, beauty | null, note? }`. `beauty` only for real links; otherwise `null` with an honest `note`. Short, fact-checked.
 - `visuals.js`: the interactive pictures, one per lesson (`VISUALS[lessonId](box)`: atom builder, formula explorer, jars to shake, pH slider, sorting games, reaction animation) and `elementAtom(e)` for element cards. Plain SVG drawn in code, no libraries. The owner learns best visually: **show it first, keep text short**. Lesson pages run: See it → The idea (step cards) → beauty → Remember → Quick check (tap-to-reveal cards) → Words to know (tap chips) → book pages.
+- `pictures.js`: `STORY_HTML(lessonId)`, each lesson as 4 drawn panels with a few words ("In pictures").
+- `quiz.js`: `QUIZ_MOUNT(box, lessonId)`, 5 picture questions per lesson (answer by tapping a picture; each has a short `why`; exactly one `ok: true` option; options shuffled, so no letter labels).
+- Pictures from the books: lessons list `figs` (Chemistry For Dummies figure/table labels, e.g. '4-1', 'T11-4') and `elements` (atomic numbers); `cfdFigures()` / `elementPhotos()` in `app.js` find the images and captions in `books/` at runtime (tables copied as cleaned text-only HTML), shown in galleries with a big view (`openPic`). Nothing from the books is stored in committed files.
+- Lesson page order: In pictures → Try it → Picture quiz → Pictures from your books → beauty → Quick check → "Read it in words" (folded: idea, remember, terms) → book pages. The owner **can't learn well from reading**: lead with pictures and questions, keep words short.
 - `app.js`: hash router (`#/lessons`, `#/lesson/<id>`, `#/elements`, `#/element/<sym>`, `#/cards`, `#/review`, `#/books`, `#/read/<cfd|elements>?page=N`, `#/tutor`, `#/chat/<id|new>?lesson=&element=&book=&page=&excerpt=&q=`, `#/settings`).
 - `styles.css`: a lab-notebook look of its own: graph-paper grid, deep slate ink, teal `--accent`, violet `--violet` for beauty examples, sans text with monospace labels, rounded tiles and pill buttons. Lessons show as periodic-table tiles (`.elements`, each lesson's `symbol`). Light/dark by system setting.
 

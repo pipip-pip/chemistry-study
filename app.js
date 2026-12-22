@@ -222,16 +222,18 @@
       <h1>${esc(l.title)}</h1>
       <label class="studied-toggle"><input type="checkbox" id="studied"${user.studied ? ' checked' : ''}> I've studied this</label>
 
-      ${VISUALS[l.id] ? `<h2>See it</h2><div class="box viz-box" id="viz"></div>` : ''}
+      ${STORY_HTML(l.id) ? `<h2>In pictures</h2>${STORY_HTML(l.id)}` : ''}
 
-      <h2>The idea</h2>
-      <ol class="idea-steps">${l.plain.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
+      ${VISUALS[l.id] ? `<h2>Try it</h2><div class="box viz-box" id="viz"></div>` : ''}
+
+      <h2>Picture quiz</h2>
+      <div class="box quiz" id="quiz"></div>
+
+      <h2>Pictures from your books</h2>
+      <div id="pics" class="pics"><p class="small muted">Finding the pictures in your books…</p></div>
 
       <h2>In your beauty bag</h2>
       <div class="box beauty">${paras(l.beauty)}</div>
-
-      <h2>Remember</h2>
-      <ul class="remember">${l.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
 
       <h2>Quick check</h2>
       <p class="small muted">Think of your answer, then tap the card.</p>
@@ -243,8 +245,17 @@
         </button>`).join('')}
       </div>
 
-      <h2>Words to know</h2>
-      <div class="term-chips">${l.terms.map(([t, d]) => `<details class="term"><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('')}</div>
+      <details class="words">
+        <summary>Read it in words</summary>
+        <div class="words-body">
+          <h2>The idea</h2>
+          <ol class="idea-steps">${l.plain.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>
+          <h2>Remember</h2>
+          <ul class="remember">${l.points.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>
+          <h2>Words to know</h2>
+          <div class="term-chips">${l.terms.map(([t, d]) => `<details class="term"><summary>${esc(t)}</summary><p>${esc(d)}</p></details>`).join('')}</div>
+        </div>
+      </details>
 
       <h2>Read in Chemistry For Dummies</h2>
       <ul class="readings">${(l.read || []).map((r, k) => `
@@ -265,6 +276,8 @@
       </nav>`;
 
     if (VISUALS[l.id]) VISUALS[l.id]($('#viz'));
+    QUIZ_MOUNT($('#quiz'), l.id);
+    fillPictures($('#pics'), { figs: l.figs, elements: l.elements });
     // Quick-check cards: tap to flip between the question and the answer.
     app.querySelectorAll('.qc').forEach((b) => { b.onclick = () => {
       const open = b.classList.toggle('open');
@@ -338,6 +351,8 @@
       </div>` : ''}
       <h2>Beauty connection</h2>
       ${e.beauty ? `<div class="box beauty"><p>${esc(e.beauty)}</p></div>` : `<p class="reading">${esc(e.note || 'No honest beauty link for this one.')}</p>`}
+      <h2>Pictures from The Elements</h2>
+      <div id="pics" class="pics"><p class="small muted">Finding the pictures…</p></div>
       <h2>In The Elements</h2>
       ${elementPages(e) ? `
         <ul class="readings"><li><a class="reading-link" href="#/read/elements?page=${elementPages(e)[0]}">
@@ -350,6 +365,7 @@
         ${prev ? `<a href="#/element/${prev.sym.toLowerCase()}">← ${esc(prev.name)}</a>` : '<span></span>'}
         ${next ? `<a href="#/element/${next.sym.toLowerCase()}">${esc(next.name)} →</a>` : ''}
       </nav>`;
+    fillPictures($('#pics'), { elements: [e.n], perElement: 6 });
     bookAvailable('elements').then((ok) => { const n = document.getElementById('no-book'); if (!ok && n) n.innerHTML = noBookNote('elements'); });
   }
   // "right after element 21" or "first" (the book starts at hydrogen, number 1).
@@ -521,6 +537,139 @@
     }
     text += block.trim();
     return text.slice(0, max).trim();
+  }
+
+  /* ---------- Pictures from your books ----------
+   * Found in your own copies when the page opens (on your Mac only); nothing from the books is
+   * stored in the app. Chemistry For Dummies: figures and tables by their label ('4-1', 'T11-4').
+   * The Elements: the photos on an element's pages, a few at a time, shuffled for variety.
+   */
+  const fileUrl = (book, file, src) => new URL(src, new URL(bookInfo(book).base + file, location.href)).href;
+  const cleanText = (s) => (s || '').replace(/\s+/g, ' ').trim();
+  // Copies a table's cells as plain, safe HTML (text only, no links, styles or scripts).
+  const TABLE_TAGS = new Set(['table', 'thead', 'tbody', 'tr', 'th', 'td', 'sub', 'sup', 'b', 'strong', 'i', 'em', 'br']);
+  function cleanHtml(node) {
+    return [...node.childNodes].map((n) => {
+      if (n.nodeType === 3) return esc(n.nodeValue);
+      if (n.nodeType !== 1) return '';
+      const tag = n.localName;
+      const inner = cleanHtml(n);
+      if (!TABLE_TAGS.has(tag)) return inner;
+      const span = ['colspan', 'rowspan'].filter((a) => /^\d+$/.test(n.getAttribute(a) || '')).map((a) => ` ${a}="${n.getAttribute(a)}"`).join('');
+      return `<${tag}${span}>${inner}</${tag}>`;
+    }).join('');
+  }
+
+  async function cfdFigures(labels = []) {
+    const out = [];
+    for (const label of labels) {
+      const isTable = label.startsWith('T');
+      const num = label.replace(/^T/, '');
+      const file = bookInfo('cfd').files.find(([f]) => chapterOf('cfd', f) === parseInt(num, 10));
+      if (!file) continue;
+      try {
+        const d = await bookDoc('cfd', file[0]);
+        let page = 0;
+        const want = new RegExp(`^${isTable ? 'TABLE' : 'FIGURE'}\\s+${num.replace('-', '\\-')}(?![\\d])\\s*:?\\s*`, 'i');
+        for (const el of d.querySelectorAll('[id^="Page_"], figure')) {
+          if (el.localName !== 'figure') { page = parseInt(el.id.slice(5), 10); continue; }
+          const capText = cleanText(el.querySelector('figcaption')?.textContent);
+          if (!want.test(capText)) continue;
+          const img = el.querySelector('img');
+          const table = el.querySelector('table');
+          out.push({
+            book: 'cfd', page, label: `${isTable ? 'Table' : 'Figure'} ${num}`, caption: capText.replace(want, ''),
+            src: !isTable && img ? fileUrl('cfd', file[0], img.getAttribute('src')) : '',
+            table: isTable && table ? `<table>${cleanHtml(table)}</table>` : '',
+          });
+          break;
+        }
+      } catch { /* that chapter couldn't be read: skip it */ }
+    }
+    return out;
+  }
+
+  // All photos on an element's pages in The Elements, with their captions and pages.
+  const elementFile = (n) => bookInfo('elements').files.find(([f]) => f === `xhtml/chapter${String(n).padStart(2, '0')}.html`);
+  async function elementPhotos(n) {
+    const f = elementFile(n);
+    if (!f) return null;
+    try {
+      const d = await bookDoc('elements', f[0]);
+      const name = cleanText(d.querySelector('h1')?.textContent) || `Element ${n}`;
+      let page = f[1];
+      const items = [];
+      for (const el of d.querySelectorAll('[id^="page_"], img')) {
+        if (el.localName !== 'img') { page = parseInt(el.id.slice(5), 10); continue; }
+        const box = el.closest('div');
+        const cap = box?.nextElementSibling?.classList.contains('caption') ? cleanText(box.nextElementSibling.textContent) : '';
+        items.push({ book: 'elements', page, label: `${name} · p. ${page}`, caption: cap || `${name}, element ${n}`, src: fileUrl('elements', f[0], el.getAttribute('src')) });
+      }
+      return { n, name, pages: [f[1], f[2]], items };
+    } catch { return null; }
+  }
+
+  const shuffle = (list) => { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const PICS = []; // the pictures on screen, so a tap can open the big view
+  function picCard(p) {
+    const i = PICS.push(p) - 1;
+    return `<button type="button" class="pic ${p.book}" data-pic="${i}">
+      ${p.src ? `<img src="${esc(p.src)}" alt="" loading="lazy">` : `<span class="pic-table">Table</span>`}
+      <span class="pic-label">${esc(p.label)}${p.book === 'cfd' ? ` · p. ${p.page}` : ''}</span>
+      <span class="pic-cap">${esc(p.caption)}</span>
+    </button>`;
+  }
+  // A big view of one picture (or table), with a link to its page in the book.
+  function openPic(p) {
+    let dlg = document.getElementById('pic-view');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'pic-view';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
+    }
+    dlg.innerHTML = `
+      <div class="pic-view">
+        <button type="button" class="pic-x" data-close aria-label="Close">×</button>
+        ${p.src ? `<img src="${esc(p.src)}" alt="${esc(p.caption)}">` : `<div class="pic-tablewrap">${p.table}</div>`}
+        <p><strong>${esc(p.label)}${p.book === 'cfd' ? ` · p. ${p.page}` : ''}</strong><br>${esc(p.caption)}</p>
+        <p><a class="btn primary" data-close href="#/read/${p.book}?page=${p.page}">Open this page in ${esc(BOOKS[p.book])}</a>
+          <a class="btn" data-close href="#/chat/new?book=${p.book}&page=${p.page}&excerpt=1">Ask about this page</a></p>
+      </div>`;
+    dlg.showModal();
+  }
+  // Taps on any picture card open the big view.
+  app.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pic]');
+    if (b && PICS[b.dataset.pic]) openPic(PICS[b.dataset.pic]);
+  });
+
+  // One element's strip of photos: `count` random ones from its pages.
+  const elementStrip = (el, count) => `
+    <div class="el-strip">
+      <p class="el-strip-head"><a href="#/read/elements?page=${el.pages[0]}"><strong>${esc(el.name)}</strong> <span class="rl-pages">pp. ${el.pages[0]}–${el.pages[1]}</span></a></p>
+      <div class="gallery">${shuffle(el.items).slice(0, count).map(picCard).join('')}</div>
+    </div>`;
+
+  // Fills a box with pictures from both books for a lesson (or just one element).
+  async function fillPictures(box, { figs = [], elements = [], perElement = 4 }) {
+    const [cfdOk, elOk] = await Promise.all([bookAvailable('cfd'), bookAvailable('elements')]);
+    if (!box.isConnected) return;
+    if (!cfdOk && !elOk) { box.innerHTML = `<p class="small muted">The pictures come from your own copies of the books, so they show on your Mac only, when you start the app with <strong>start.command</strong>.</p>`; return; }
+    const [figList, els] = await Promise.all([
+      cfdOk ? cfdFigures(figs) : [],
+      elOk ? Promise.all(elements.map(elementPhotos)).then((l) => l.filter((e) => e && e.items.length)) : [],
+    ]);
+    if (!box.isConnected) return;
+    PICS.length = 0;
+    const drawElements = () => els.map((el) => elementStrip(el, perElement)).join('');
+    box.innerHTML = `
+      ${figList.length ? `<h3>In Chemistry For Dummies</h3><div class="gallery">${figList.map(picCard).join('')}</div>` : ''}
+      ${els.length ? `<div class="pics-head"><h3>In The Elements</h3><button type="button" id="pics-more">Show different pictures</button></div>
+        <div id="el-strips">${drawElements()}</div>` : ''}
+      <p class="small muted">Tap a picture to see it bigger and open its page.</p>`;
+    const more = box.querySelector('#pics-more');
+    if (more) more.onclick = () => { box.querySelector('#el-strips').innerHTML = drawElements(); };
   }
 
   async function viewBooks() {

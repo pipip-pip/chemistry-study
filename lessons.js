@@ -1,6 +1,8 @@
 /* Beginner chemistry lessons.
  * Each lesson: { id, symbol (its tile on the Lessons page),
  *   read (pages to read in Chemistry For Dummies: [{ ch, from, to }], printed page numbers checked in the book), title, tagline, plain: [paragraphs], beauty: [paragraphs],
+ *   figs: figures and tables to show from Chemistry For Dummies, by their printed label ('4-1' = Figure 4-1, 'T11-4' = Table 11-4),
+ *   elements: atomic numbers whose pages in The Elements show related photos (pictures and captions are read from your own copy at runtime),
  *   points: [key points], terms: [[word, meaning]], cards: [{ q, a }] }.
  * Plain words come first, then the chemistry word. Every lesson has a beauty example.
  * The cards go into the review deck automatically (their id is "lessonId:index",
@@ -11,6 +13,8 @@ const LESSONS = [
     id: 'atoms',
     symbol: 'At',
     read: [{ ch: 4, from: 54, to: 60 }, { ch: 5, from: 78, to: 86 }],
+    figs: ['T4-1', '4-1', '4-3', '4-8', '5-1', '5-5'],
+    elements: [1, 6, 8, 22, 30, 79],
     title: 'Atoms and elements',
     tagline: 'The tiny building blocks of everything',
     plain: [
@@ -46,6 +50,8 @@ const LESSONS = [
     id: 'compounds',
     symbol: 'Mo',
     read: [{ ch: 13, from: 200, to: 210 }, { ch: 14, from: 215, to: 220 }],
+    figs: ['13-1', '13-2', '14-1', '14-4', '14-6', '14-7'],
+    elements: [1, 8, 6, 11, 17],
     title: 'Molecules and compounds',
     tagline: 'When atoms join together',
     plain: [
@@ -78,6 +84,8 @@ const LESSONS = [
     id: 'solutions',
     symbol: 'So',
     read: [{ ch: 3, from: 42, to: 44 }, { ch: 9, from: 137, to: 139 }],
+    figs: ['3-2', '9-1', 'T7-2'],
+    elements: [1, 8, 11, 17],
     title: 'Mixtures and solutions',
     tagline: 'Mixed, but not joined',
     plain: [
@@ -111,6 +119,8 @@ const LESSONS = [
     id: 'polarity',
     symbol: 'Po',
     read: [{ ch: 14, from: 227, to: 233 }, { ch: 9, from: 138, to: 138 }],
+    figs: ['14-11', '14-12', '14-13', '14-14'],
+    elements: [8, 1, 14, 9],
     title: 'Polar and non-polar',
     tagline: 'Why oil and water don\'t mix',
     plain: [
@@ -144,6 +154,8 @@ const LESSONS = [
     id: 'emulsions',
     symbol: 'Em',
     read: [{ ch: 9, from: 153, to: 154 }, { ch: 17, from: 259, to: 259 }],
+    figs: ['9-5'],
+    elements: [11, 16, 6],
     title: 'Emulsions and surfactants',
     tagline: 'How creams and cleansers mix oil and water',
     plain: [
@@ -176,6 +188,8 @@ const LESSONS = [
     id: 'ph',
     symbol: 'pH',
     read: [{ ch: 11, from: 170, to: 173 }, { ch: 11, from: 182, to: 185 }],
+    figs: ['T11-1', 'T11-2', '11-1', '11-3', 'T11-4'],
+    elements: [1, 17, 11, 7],
     title: 'Acids, bases and pH',
     tagline: 'The 0 to 14 scale on your skincare',
     plain: [
@@ -211,6 +225,8 @@ const LESSONS = [
     id: 'reactions',
     symbol: 'Rx',
     read: [{ ch: 7, from: 109, to: 124 }],
+    figs: ['7-1', '7-2'],
+    elements: [8, 1, 11, 26],
     title: 'Chemical reactions',
     tagline: 'Making new substances',
     plain: [
