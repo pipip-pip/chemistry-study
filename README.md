@@ -7,11 +7,11 @@ A reading companion for learning chemistry from zero, with examples from perfume
 
 Your own copies of both books (EPUBs) sit in the `books/` folder on your Mac, so lessons and element cards open them at the right printed page. That folder is never uploaded: the app's own files contain no text from either book.
 
-- **Where I am:** pick the book, type the chapter and page you're on. It's remembered and told to the tutor with every question.
+- **Where I am:** the book, chapter and page you're on, told to the tutor with every question. Opening a page in the book reader sets it by itself; you can also change it above a tutor question.
 - **Lessons:** short beginner lessons. Plain words first, then a beauty example, key points and the words to know. Each one links to the pages to read in *Chemistry For Dummies*, e.g. Chapter 9, pp. 153–154.
 - **Elements:** a small periodic table of the elements you meet first. Each card has a plain-words sentence, its beauty connection (or says honestly that there isn't one), and a link to its pages in *The Elements*.
 - **Cards:** review questions from the lessons that come back less often as you learn them.
-- **Books:** read both books inside the app at the printed page numbers, with the contents of each. Opening a page also sets Where I am.
+- **Books:** tap a book to see its contents (Chemistry For Dummies by Part, The Elements as element tiles), continue where you left off, or jump to a printed page. Opening a page also sets Where I am.
 - **Tutor:** ask an AI tutor anything. Add a photo or screenshot of the page you're reading (button, drag and drop, or paste), or send the words on the page straight from your book, and it explains it in plain words. Page numbers like (p. 12) in its answers open that page.
 
 It's a **static website**, like Fashion Study and the language app: plain HTML, CSS and JavaScript, with no server, no npm and no build step.
@@ -57,7 +57,7 @@ The first time, macOS may say it can't check the file. Then right-click `start.c
 2. Open a lesson and tap one of its **Read in Chemistry For Dummies** links. The book opens at that page, and Where I am is set for you. Use ← and → to turn pages.
 3. Stuck on a page? Click **Ask the tutor about this page**. The words on that page are sent with your question, so the tutor explains exactly what you're reading.
 4. Reading *The Elements*? Open **Elements**, tap the element, and open its pages from the card. **Ask about this element** for more.
-5. Reading on paper or in Apple Books instead? Fill in **Where I am** on the Lessons page yourself, and add a photo of the page to your question.
+5. Reading on paper or in Apple Books instead? Fill in **Where I am** above your tutor question, and add a photo of the page.
 6. Review your **Cards** a few minutes a day.
 
 ## Your books

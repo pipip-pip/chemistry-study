@@ -591,3 +591,96 @@ b.neg { color: var(--proton); } b.pos { color: #2178B5; } b.teal { color: var(--
 .q-pin { fill: var(--ink); }
 .q-sil { fill: #B8C4CC; }
 .q-hi { fill: var(--violet); }
+
+/* Real molecules in 3D (molecules.js): PubChem models you can turn with a finger */
+.a-n circle { fill: #3D6FD9; } .a-s circle { fill: #E2B93B; } .a-s text { fill: #3A2C05; } .a-x circle { fill: #C27BA0; }
+.ball.a-n { background: #3D6FD9; } .ball.a-s { background: #E2B93B; } .ball.a-na { background: #8E6CD0; }
+.ball.a-cl { background: #3FAE5A; } .ball.a-x { background: #C27BA0; }
+.mol-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.mol-pick { min-height: 44px; border-radius: 999px; }
+.mol-pick.on { background: var(--accent); border-color: var(--accent); color: var(--paper); }
+.mol-card { display: grid; grid-template-columns: minmax(0, 300px) 1fr; gap: 20px; align-items: center; }
+@media (max-width: 600px) { .mol-card { grid-template-columns: 1fr; } }
+.mol-model { aspect-ratio: 1; border-radius: var(--radius); background: var(--wash); display: grid; place-items: center; overflow: hidden; }
+.mol-svg { touch-action: none; cursor: grab; } /* touch-action: dragging turns the model instead of scrolling the page */
+.mol-svg:active { cursor: grabbing; }
+.mol-bond { stroke-width: 4.5; }
+.mol-flat { width: 88%; height: auto; background: #fff; border-radius: 10px; }
+.mol-info h3 { margin-top: 0; }
+.mol-formula { font-family: var(--mono); font-weight: 500; color: var(--accent); margin-left: 6px; }
+.mol-counts { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.mol-count { display: inline-flex; align-items: center; gap: 6px; }
+.mol-count .ball { flex: none; }
+.mol-links { margin-top: 12px; }
+.mol-wait { min-height: 120px; }
+.mol-search { margin-top: 18px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.mol-search-row { display: flex; gap: 8px; }
+.mol-search-row input { flex: 1; min-width: 0; font-size: 16px; } /* 16px: no zoom on iPhone */
+
+/* Short videos (videos.js): inside a box like the quiz, cards styled like the quiz answers */
+.videos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 18px 20px; }
+@media (max-width: 640px) { .videos { grid-template-columns: 1fr; } }
+.video { margin: 0; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.video-play { position: relative; display: block; width: 100%; padding: 0; border: 0; border-radius: 0; aspect-ratio: 16 / 9; background: #000; min-height: 0; }
+.video-play img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.video-len { position: absolute; right: 8px; bottom: 8px; padding: 1px 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.75); color: #fff; font-family: var(--mono); font-size: 0.75rem; }
+.video-icon { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: var(--accent); opacity: 0.92; }
+.video-icon::after { content: ""; position: absolute; left: 19px; top: 14px; border-style: solid; border-width: 10px 0 10px 15px; border-color: transparent transparent transparent #fff; }
+.video:hover { border-color: var(--accent); }
+.video-play:hover .video-icon { opacity: 1; }
+.video-frame { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }
+.video figcaption { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; }
+.video figcaption b { font-size: 0.95rem; line-height: 1.35; }
+.video figcaption .small { line-height: 1.4; }
+.video figcaption .muted { margin-top: auto; padding-top: 4px; } /* Channel line sits at the bottom, level across cards */
+
+/* Beauty bag pictures (beautypics.js): a drawn picture above each beauty paragraph */
+.beauty-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+@media (max-width: 600px) { .beauty-cards { grid-template-columns: 1fr; } }
+.beauty-card { margin: 0; max-width: none; display: flex; flex-direction: column; gap: 10px; }
+.beauty-svg { max-width: 320px; margin: 0 auto; }
+.beauty-card figcaption { line-height: 1.5; }
+.a-zn circle { fill: #7D8FA6; } .a-ti circle { fill: #9AA5AD; }
+.s-bottle { fill: none; stroke: var(--violet); stroke-width: 2; }
+.s-bottle-neck { fill: var(--violet-soft); stroke: var(--violet); stroke-width: 1.5; }
+.s-gold { fill: #D4A82A; }
+.s-lid-line { fill: none; stroke: #C99470; stroke-width: 3; stroke-linecap: round; }
+.s-lash { fill: none; stroke: #2B2530; stroke-width: 3.5; stroke-linecap: round; }
+.s-drop { fill: var(--water-solid); stroke: #6AA7CF; stroke-width: 1.5; }
+.s-bounce { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 3; }
+.s-bracket { fill: none; stroke: var(--ink); stroke-width: 2; }
+.s-bracket.teal { stroke: var(--accent); }
+.s-toner { fill: var(--violet-soft); stroke: var(--violet); stroke-width: 2; }
+.s-pinline { stroke: var(--ink); stroke-width: 2; }
+.s-hair { fill: none; stroke-width: 9; stroke-linecap: round; }
+.s-hair.dark { stroke: #5A3A22; } .s-hair.light { stroke: #D9B26F; }
+.s-cube-one { fill: #fff; stroke: var(--violet); stroke-width: 1.5; }
+.s-sugar { fill: #fff; stroke: var(--violet); stroke-width: 1; }
+.s-ring { stroke: #6AA7CF; stroke-width: 1.2; }
+.s-makeup { fill: #8A5A9E; }
+.s-lash-halo { fill: none; stroke: var(--muted); stroke-width: 6.5; stroke-linecap: round; opacity: 0.6; } /* So dark lashes show on a dark background too */
+
+/* Books: a shelf of two books, then each book's contents */
+.book-shelf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 16px 0; }
+@media (max-width: 600px) { .book-shelf { grid-template-columns: 1fr; } }
+.book-card { display: flex; gap: 16px; align-items: center; padding: 14px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow); color: inherit; text-decoration: none; }
+.book-card:hover { border-color: var(--accent); }
+.book-cover { width: 84px; height: 112px; flex: none; object-fit: cover; border-radius: 6px; box-shadow: var(--shadow); background: var(--wash); }
+.book-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--accent); color: var(--paper); }
+.book-tile b { font-size: 2rem; line-height: 1; } .book-tile small { font-family: var(--mono); font-size: 0.66rem; margin-top: 6px; }
+.book-text { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.book-title { font-weight: 700; font-size: 1.1rem; line-height: 1.3; }
+.book-go { margin: 8px 0 20px; flex-wrap: wrap; }
+.book-part { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 4px 16px; }
+.book-part summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 0; min-height: 44px; color: var(--ink); }
+.book-part[open] summary { border-bottom: 1px dashed var(--line); }
+.part-n { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.part-name { font-weight: 600; }
+.book-part .lesson-list { margin: 12px 0; }
+.lesson-list li a.here { border-color: var(--accent); background: var(--accent-soft); }
+.el-grid { list-style: none; padding: 0; margin: 12px 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.el-tile { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; min-height: 64px; border-radius: 10px; background: var(--card); border: 1px solid var(--line); color: inherit; text-decoration: none; }
+.el-tile:hover, .el-tile.here { border-color: var(--accent); }
+.el-tile.here { background: var(--accent-soft); }
+.el-tile-n { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); }
+.el-tile-name { font-weight: 600; font-size: 0.92rem; line-height: 1.25; overflow-wrap: anywhere; }

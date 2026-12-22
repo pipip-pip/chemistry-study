@@ -141,6 +141,7 @@
     [/^\/cards$/, viewCards, 'cards'],
     [/^\/review$/, viewReview, 'cards'],
     [/^\/books$/, viewBooks, 'books'],
+    [/^\/book\/([^/]+)$/, viewBook, 'books'],
     [/^\/read\/([^/]+)$/, viewRead, 'books'],
     [/^\/textbook$/, () => { location.hash = '#/books'; }, 'books'],
     [/^\/tutor$/, viewTutor, 'tutor'],
@@ -192,9 +193,11 @@
     const done = LESSONS.filter((l) => users[l.id]?.studied).length;
     app.innerHTML = `
       <h1>Lessons</h1>
-      <p class="muted">Chemistry from zero, in plain words, with examples from skincare, hair and makeup. Read each one alongside <em>Chemistry For Dummies</em>. ${done} of ${LESSONS.length} studied.</p>
-      ${wherePanel()}
+      <p class="muted">Chemistry from zero, in plain words, with examples from skincare, hair and makeup. ${done} of ${LESSONS.length} studied.</p>
       <!-- Each lesson is a tile, like an element in the periodic table -->
+      <!-- No "Where I am" box here: opening a page in the book reader fills it in by itself,
+           and the tutor chat still shows it, where it matters -->
+
       <ol class="elements">${LESSONS.map((l, i) => `
         <li><a class="element${users[l.id]?.studied ? ' done' : ''}" href="#/lesson/${l.id}">
           <span class="el-num">${i + 1}</span>
@@ -204,7 +207,6 @@
           <span class="el-tag">${esc(l.tagline)}</span>
         </a></li>`).join('')}
       </ol>`;
-    wireWherePanel();
   }
 
   async function viewLesson(id) {
@@ -226,6 +228,11 @@
 
       ${VISUALS[l.id] ? `<h2>Try it</h2><div class="box viz-box" id="viz"></div>` : ''}
 
+      <h2>Real molecules in 3D</h2>
+      <div class="box molecules" id="molecules"></div>
+
+      ${VIDEOS_HTML(l.id) ? `<h2>Short videos</h2>${VIDEOS_HTML(l.id)}` : ''}
+
       <h2>Picture quiz</h2>
       <div class="box quiz" id="quiz"></div>
 
@@ -233,7 +240,7 @@
       <div id="pics" class="pics"><p class="small muted">Finding the pictures in your books…</p></div>
 
       <h2>In your beauty bag</h2>
-      <div class="box beauty">${paras(l.beauty)}</div>
+      ${BEAUTY_HTML(l.id, l.beauty) || `<div class="box beauty">${paras(l.beauty)}</div>`}
 
       <h2>Quick check</h2>
       <p class="small muted">Think of your answer, then tap the card.</p>
@@ -276,6 +283,7 @@
       </nav>`;
 
     if (VISUALS[l.id]) VISUALS[l.id]($('#viz'));
+    MOLECULES_MOUNT($('#molecules'), l.id);
     QUIZ_MOUNT($('#quiz'), l.id);
     fillPictures($('#pics'), { figs: l.figs, elements: l.elements });
     // Quick-check cards: tap to flip between the question and the answer.
@@ -510,7 +518,9 @@
   async function chapterTitle(book, file) {
     try {
       const d = await bookDoc(book, file);
-      const h = d.querySelector('h1, h2, title');
+      // The first h1 (else h2, else the file's <title>): querySelector('h1, h2, title') would find
+      // the <title> first, which in The Elements is just the book's name.
+      const h = d.querySelector('h1') || d.querySelector('h2') || d.querySelector('title');
       const title = (h?.textContent || '').replace(/\s+/g, ' ').trim();
       const ch = chapterOf(book, file);
       // "Chapter 4: …" for Chemistry For Dummies, so the number is always there.
@@ -672,40 +682,107 @@
     if (more) more.onclick = () => { box.querySelector('#el-strips').innerHTML = drawElements(); };
   }
 
+  // Each book's cover inside your copy (only on your Mac; the website shows a drawn tile instead).
+  const BOOK_COVER = { cfd: 'images/cover.jpg', elements: 'images/9781603764056.jpg' };
+  const BOOK_TILE = { cfd: ['C', 'Dummies'], elements: ['El', '118'] };
+
+  // The Books page: just the two books. Tap one to see its chapters.
   async function viewBooks() {
     const where = getWhere();
+    const have = Object.fromEntries(await Promise.all(Object.keys(BOOKS).map(async (b) => [b, await bookAvailable(b)])));
     app.innerHTML = `
       <h1>Books</h1>
-      <p class="muted">Your two books, opened at the printed page numbers. Lessons and element cards link straight to the right pages.</p>
-      ${Object.keys(BOOKS).map((book) => `
-        <section class="book-entry">
-          <h2>${esc(BOOK_LONG[book])}</h2>
-          <div class="row">
-            <label for="go-${book}" style="margin:0">Page</label>
-            <input id="go-${book}" type="text" inputmode="numeric" style="max-width:100px" value="${where.book === book ? esc(where.page) : ''}">
-            <button type="button" data-go="${book}">Open</button>
-          </div>
-          <div class="book-contents" id="contents-${book}"><p class="small muted">Loading the contents…</p></div>
-        </section>`).join('')}`;
-    document.querySelectorAll('[data-go]').forEach((btn) => {
-      const book = btn.dataset.go;
-      const input = document.getElementById(`go-${book}`);
-      const open = () => { const n = parseInt(input.value, 10); if (n) location.hash = `#/read/${book}?page=${n}`; };
-      btn.onclick = open;
-      input.onkeydown = (e) => { if (e.key === 'Enter') open(); };
-    });
-    for (const book of Object.keys(BOOKS)) {
-      const box = document.getElementById(`contents-${book}`);
-      if (!(await bookAvailable(book))) { box.innerHTML = noBookNote(book); continue; }
-      // The chapters with their first page. Titles are read from your copy each time.
-      const chapters = bookInfo(book).files.filter(([f]) => chapterOf(book, f));
-      const titles = await Promise.all(chapters.map(([f]) => chapterTitle(book, f)));
-      if (!box.isConnected) return;
-      box.innerHTML = `<ul class="lesson-list">${chapters.map(([f, a], i) => `
-        <li><a href="#/read/${book}?page=${a}"><span class="lesson-num">${chapterOf(book, f)}</span>
-          <span class="lesson-text"><span class="lesson-title">${esc(titles[i] || `Chapter ${chapterOf(book, f)}`)}</span>
-          <span class="small muted">p. ${a}</span></span></a></li>`).join('')}</ul>`;
+      <p class="muted">Tap a book to see its chapters. Lessons and element cards also link straight to the right pages.</p>
+      <div class="book-shelf">${Object.keys(BOOKS).map((book) => {
+        const [title, author] = BOOK_LONG[book].split(', by ');
+        const here = where.book === book && parseInt(where.page, 10);
+        return `
+        <a class="book-card" href="#/book/${book}">
+          ${have[book]
+            ? `<img class="book-cover" src="${esc(bookInfo(book).base + BOOK_COVER[book])}" alt="">`
+            : `<span class="book-cover book-tile" aria-hidden="true"><b>${BOOK_TILE[book][0]}</b><small>${BOOK_TILE[book][1]}</small></span>`}
+          <span class="book-text">
+            <span class="book-title">${esc(title)}</span>
+            <span class="small muted">${esc(author || '')}</span>
+            ${here ? `<span class="rl-pages">You're on p. ${here}</span>` : ''}
+          </span>
+        </a>`; }).join('')}
+      </div>
+      ${Object.values(have).some(Boolean) ? '' : `<p class="small muted">The books open on your Mac only, when you start the app with <strong>start.command</strong>. They're kept out of the website because they're your own copies.</p>`}`;
+  }
+
+  // One book: where you are, a page box, and its contents.
+  // Chemistry For Dummies is grouped into its Parts; The Elements is a grid of numbered tiles.
+  async function viewBook(book) {
+    if (!bookInfo(book)) return notFound('book');
+    const where = getWhere();
+    const here = where.book === book && parseInt(where.page, 10);
+    app.innerHTML = `
+      <p class="small"><a href="#/books">← Books</a></p>
+      <h1>${esc(BOOK_LONG[book].split(', by ')[0])}</h1>
+      <div class="row book-go">
+        ${here ? `<a class="btn primary" href="#/read/${book}?page=${here}">Continue on p. ${here}</a>` : ''}
+        <label for="go-page" style="margin:0">Go to page</label>
+        <input id="go-page" type="text" inputmode="numeric" style="max-width:100px" enterkeyhint="go">
+        <button type="button" id="go-btn">Open</button>
+      </div>
+      <div id="book-contents"><p class="small muted">Loading the contents…</p></div>`;
+    const input = $('#go-page');
+    const open = () => { const n = parseInt(input.value, 10); if (n) location.hash = `#/read/${book}?page=${n}`; };
+    $('#go-btn').onclick = open;
+    input.onkeydown = (e) => { if (e.key === 'Enter') open(); };
+
+    const box = $('#book-contents');
+    if (!(await bookAvailable(book))) { box.innerHTML = noBookNote(book); return; }
+    const files = bookInfo(book).files;
+    const chapters = files.filter(([f]) => chapterOf(book, f));
+    // Titles are read from your copy each time (never stored in the app).
+    const titles = await Promise.all(chapters.map(([f]) => chapterTitle(book, f)));
+    if (!box.isConnected) return;
+    const titleOf = (f) => titles[chapters.findIndex(([g]) => g === f)];
+    const hereFile = here ? fileForPage(book, here)[0] : '';
+
+    if (book === 'elements') {
+      box.innerHTML = `
+        <p class="small muted">Each element has its own pages, in order of atomic number.</p>
+        <ol class="el-grid">${chapters.map(([f, a]) => `
+          <li><a class="el-tile${f === hereFile ? ' here' : ''}" href="#/read/elements?page=${a}">
+            <span class="el-tile-n">${chapterOf(book, f)}</span>
+            <span class="el-tile-name">${esc(titleOf(f) || `Element ${chapterOf(book, f)}`)}</span>
+          </a></li>`).join('')}
+          ${(() => { // Elements 101 and up share a few pages after fermium (100), without their own chapters
+            const heavy = files.find(([f]) => /app01\.html$/.test(f));
+            return heavy ? `<li><a class="el-tile${heavy[0] === hereFile ? ' here' : ''}" href="#/read/elements?page=${heavy[1]}">
+              <span class="el-tile-n">101+</span><span class="el-tile-name">The heaviest elements</span></a></li>` : '';
+          })()}</ol>`;
+      return;
     }
+
+    // Chemistry For Dummies: each chapter belongs to the Part that comes before it in the book.
+    const partFile = /-pp(\d+)\.xhtml$/;
+    const parts = [];
+    files.forEach(([f, a]) => {
+      const m = f.match(partFile);
+      if (m) parts.push({ n: parseInt(m[1], 10), file: f, page: a, chapters: [] });
+      else if (chapterOf(book, f) && parts.length) parts[parts.length - 1].chapters.push([f, a]);
+    });
+    const partTitles = await Promise.all(parts.map((p) => chapterTitle(book, p.file)));
+    if (!box.isConnected) return;
+    const chapterRow = ([f, a]) => `
+      <li><a href="#/read/cfd?page=${a}"${f === hereFile ? ' class="here"' : ''}><span class="lesson-num">${chapterOf(book, f)}</span>
+        <span class="lesson-text"><span class="lesson-title">${esc((titleOf(f) || `Chapter ${chapterOf(book, f)}`).replace(/^Chapter \d+:\s*/, ''))}</span>
+        <span class="small muted">p. ${a}${f === hereFile ? ' · you\'re here' : ''}</span></span></a></li>`;
+    box.innerHTML = parts.map((p, i) => {
+      const nums = p.chapters.map(([f]) => chapterOf(book, f));
+      // Open the Part you're reading (or the first one, if you haven't started)
+      const open = hereFile ? p.chapters.some(([f]) => f === hereFile) : i === 0;
+      const name = (partTitles[i] || '').replace(/^Part \d+:?\s*/i, '');
+      return `
+      <details class="book-part"${open ? ' open' : ''}>
+        <summary><span class="part-n">Part ${p.n}</span> <span class="part-name">${esc(name)}</span>
+          <span class="small muted">chapters ${nums[0]}–${nums[nums.length - 1]}</span></summary>
+        <ul class="lesson-list">${p.chapters.map(chapterRow).join('')}</ul>
+      </details>`; }).join('');
   }
 
   async function viewRead(book, params) {
@@ -721,7 +798,7 @@
     const [, from, to] = pagesOfFile(book, file);
 
     app.innerHTML = `
-      <p class="small"><a href="#/books">← Books</a></p>
+      <p class="small"><a href="#/book/${book}">← Contents</a></p>
       <p class="kicker">${esc(BOOKS[book])}${ch ? ` · ${book === 'cfd' ? 'Chapter' : 'Element'} ${ch}` : ''} · pp. ${from}–${to}</p>
       <h1 id="read-title">Page ${page}</h1>
       ${available ? `
