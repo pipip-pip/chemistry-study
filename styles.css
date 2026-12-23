@@ -249,8 +249,12 @@ ul.reading li::before { content: ""; position: absolute; left: 4px; top: 0.6em; 
 .bubble { background: var(--card); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; box-shadow: var(--shadow); padding: 12px 16px; margin: 12px 15% 12px 0; line-height: 1.55; }
 .bubble p { margin: 0 0 8px; }
 .bubble p:last-child { margin-bottom: 0; }
-.bubble.me { background: var(--accent); border-color: var(--accent); color: var(--paper); border-radius: 16px 16px 4px 16px; box-shadow: none; margin: 12px 0 12px 15%; white-space: pre-wrap; }
-.bubble.me .chip { margin-bottom: 6px; background: color-mix(in srgb, var(--paper) 22%, transparent); color: var(--paper); }
+.bubble.me { background: var(--accent); border-color: var(--accent); color: var(--paper); border-radius: 16px 16px 4px 16px; box-shadow: none; margin: 12px 0 12px 15%; }
+/* Keep your own line breaks in the question, but not the code's indents around it. */
+.bubble.me p { white-space: pre-wrap; }
+/* Small "where I was reading" labels above your question (not tap buttons, so no 44px height). */
+.bubble.me .chip-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.bubble.me .chip { min-height: 0; font-size: 0.75rem; background: color-mix(in srgb, var(--paper) 22%, transparent); color: var(--paper); }
 .bubble-pic, .pic-preview img { display: block; max-width: 100%; max-height: 260px; margin: 4px 0 8px; border-radius: 8px; border: 1px solid var(--line); }
 .pic-preview { margin-top: 10px; }
 .page-ref { display: inline-block; padding: 0 6px; border-radius: 6px; background: var(--accent-soft); font-family: var(--mono); font-size: 0.82em; text-decoration: none; white-space: nowrap; }

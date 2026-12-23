@@ -1120,11 +1120,18 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     offerExcerpt();
     ['#w-book', '#w-page'].forEach((s) => $(s).addEventListener('change', offerExcerpt));
 
+    // The little labels above your question: which book (and page) you were reading.
+    const chipRow = (m) => {
+      const chips = [];
+      if (m.where && whereShort(m.where)) chips.push(`Reading: ${whereShort(m.where)}`);
+      else if (m.page) chips.push(`p. ${m.page}`);
+      if (m.excerpt) chips.push('Page text sent');
+      return chips.length ? `<div class="chip-row">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : '';
+    };
     const paint = () => {
       $('#chat').innerHTML = chat.messages.map((m) => (m.role === 'user' ? `
         <div class="bubble me">
-          ${m.where ? `<span class="chip">${esc(whereShort(m.where))}</span>` : m.page ? `<span class="chip">p. ${esc(m.page)}</span>` : ''}
-          ${m.excerpt ? `<span class="chip">Page text sent</span>` : ''}
+          ${chipRow(m)}
           ${m.image ? `<img class="bubble-pic" src="${m.image}" alt="Book page you sent">` : ''}
           <p>${esc(m.text)}</p>
         </div>` : `
@@ -1181,7 +1188,10 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
         } catch { /* send the question without the page's words */ }
       }
       chat.messages.push(msg);
-      if (!chat.title) chat.title = text.length > 70 ? `${text.slice(0, 67)}…` : text;
+      if (!chat.title) {
+        chat.title = text.length > 70 ? `${text.slice(0, 67)}…` : text;
+        $('h1').textContent = chat.title; // swap "New question" for your question
+      }
       await db.put('chats', chat);
       if (!saved) {
         saved = true;
@@ -1211,7 +1221,7 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
         // Take the unanswered question back out, and put it in the box to try again.
         chat.messages.pop();
         if (chat.messages.length) await db.put('chats', chat);
-        else { await db.del('chats', chat.id); saved = false; chat.title = ''; history.replaceState(null, '', '#/chat/new'); }
+        else { await db.del('chats', chat.id); saved = false; chat.title = ''; $('h1').textContent = 'New question'; history.replaceState(null, '', '#/chat/new'); }
         q.value = msg.text;
         $('#excerpt').checked = sendWords;
         image = msg.image || null;
