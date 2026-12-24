@@ -1120,13 +1120,13 @@ They are asking about the element ${e.name} (${e.sym}, atomic number ${e.n}) fro
     offerExcerpt();
     ['#w-book', '#w-page'].forEach((s) => $(s).addEventListener('change', offerExcerpt));
 
-    // The little labels above your question: which book (and page) you were reading.
+    // The labels above your question: "Your question", then which book (and page) you were reading.
     const chipRow = (m) => {
       const chips = [];
       if (m.where && whereShort(m.where)) chips.push(`Reading: ${whereShort(m.where)}`);
       else if (m.page) chips.push(`p. ${m.page}`);
       if (m.excerpt) chips.push('Page text sent');
-      return chips.length ? `<div class="chip-row">${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>` : '';
+      return `<div class="label-row"><span class="ai-label">Your question</span>${chips.map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>`;
     };
     const paint = () => {
       $('#chat').innerHTML = chat.messages.map((m) => (m.role === 'user' ? `
